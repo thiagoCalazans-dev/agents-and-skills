@@ -165,7 +165,7 @@ expect "a window turned off while the gate runs calls the human" 10 "command mod
 set_window "$(iso '+2 hours')"
 expect "inside the window: a sensitive path with a removed test calls the human" 10 "removes a test" FAKE_LABELS=risk:high 'FAKE_FILES=modified\tdeploy/x.yml\nremoved\tsrc/app_test.go\t'
 expect "inside the window: a sensitive path with a red check calls the human" 10 "check 'CI': failure" FAKE_LABELS=risk:high FAKE_CHECK=failure "$SENS"
-expect "inside the window: a sensitive path with no verdict for the commit calls the human" 10 "verdict is for another commit" FAKE_LABELS=risk:high FAKE_COMMIT=old999 "$SENS"
+expect "inside the window: a sensitive path with no verdict for the commit calls the human" 10 "verdict is for another commit" FAKE_LABELS=risk:high FAKE_COMMIT=0123456789abcdef0123456789abcdef01234567 "$SENS"
 expect "inside the window: a removed test calls the human" 10 "removes a test" FAKE_LABELS=risk:high 'FAKE_FILES=removed\tsrc/app_test.go\t'
 expect "inside the window: a red check calls the human" 10 "check 'CI': failure" FAKE_LABELS=risk:high FAKE_CHECK=failure
 expect "inside the window: two tickets call the human" 10 "exactly one ticket" FAKE_LABELS=risk:high FAKE_CLOSES=7,8
@@ -299,19 +299,63 @@ else
   echo "ok   a changed patch-id never clears"
 fi
 
-# An approve that is not an ancestor of the head refuses.
+# A hand-resolved conflict that only reindents the ticket's lines is a change:
+# the patch-id is compared verbatim, so an old approve is not carried (with
+# --stable the two diffs would look equal and it would carry).
+git -C "$G" switch -q main
+printf 'alpha\nbeta\ngamma\n' >"$G/indent.txt"
+git -C "$G" add -A && git -C "$G" commit -qm "indent base"
+git -C "$G" push -q origin main
+git -C "$G" switch -q -c indent main
+printf 'alpha\n  ticket\ngamma\n' >"$G/indent.txt"
+git -C "$G" add -A && git -C "$G" commit -qm "ticket side"
+a_indent=$(git -C "$G" rev-parse HEAD)
+git -C "$G" switch -q main
+printf 'alpha\n  beta  \ngamma\n' >"$G/indent.txt"
+git -C "$G" add -A && git -C "$G" commit -qm "base moved by whitespace"
+git -C "$G" push -q origin main
+git -C "$G" switch -q indent
+git -C "$G" merge main -m "Merge branch 'main' into indent" >/dev/null 2>&1
+printf 'alpha\n    ticket\ngamma\n' >"$G/indent.txt"
+git -C "$G" add -A && git -C "$G" commit -qm "resolve the conflict by reindenting the ticket"
+head_indent=$(git -C "$G" rev-parse HEAD)
+push_branch indent
+expect "a reindent after the approve refuses the carried approve" 10 "verdict is for another commit: $a_indent; the diff changed since the approve" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_indent" FAKE_COMMIT="$a_indent"
+out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_indent" FAKE_COMMIT="$a_indent")
+if [[ "$out" == *"CLEARED"* ]]; then
+  echo "FAIL a reindent after the approve never clears"; failures=$((failures + 1))
+else
+  echo "ok   a reindent after the approve never clears"
+fi
+
+# An approve that is not an ancestor of the head refuses, saying why.
 git -C "$G" switch -q -c side main
 commit_file side.txt side "side work"
 a_side=$(git -C "$G" rev-parse HEAD)
 git -C "$G" push -q origin side
-expect "an approve that is not an ancestor refuses" 10 "verdict is for another commit: $a_side" \
+expect "an approve that is not an ancestor refuses" 10 "verdict is for another commit: $a_side; the approved commit is not an ancestor of the head" \
   FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_side"
 
-# A calculation that fails refuses with the reason and exit 10, never 2.
-expect "a commit that cannot be fetched refuses with the reason" 10 "verdict is for another commit: deadbeef; could not fetch" \
+# The commit field goes straight into git: only a full sha is accepted, and a
+# value that looks like a git option never runs anything.
+pwned="$tmp/pwned"
+expect "a Commit that is too short refuses with the reason" 10 "not a 40-character hexadecimal sha: deadbeef" \
   FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT=deadbeef
-expect "a commit that cannot be resolved refuses with the reason" 10 "could not fetch" \
+expect "a Commit that is not hexadecimal refuses with the reason" 10 "not a 40-character hexadecimal sha" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+expect "a Commit that looks like a git option refuses before git sees it" 10 "not a 40-character hexadecimal sha" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" "FAKE_COMMIT=--upload-pack=touch $pwned"
+if [[ -e "$pwned" ]]; then
+  echo "FAIL a Commit that looks like a git option ran the command"; failures=$((failures + 1))
+else
+  echo "ok   a Commit that looks like a git option runs nothing"
+fi
+expect "a Commit that cannot be resolved refuses with the reason" 10 "could not fetch" \
   FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT=0123456789abcdef0123456789abcdef01234567
+expect "a Commit in upper case still carries the approve" 0 \
+  "APPROVE CARRIED: ${a_carried:0:7} → ${head_carried:0:7}, diff igual" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$(printf '%s' "$a_carried" | tr '[:lower:]' '[:upper:]')"
 
 # An empty diff has no patch-id: refuse.
 git -C "$G" switch -q main

@@ -208,12 +208,19 @@ opinion=$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" \
   tail -1 | tr '\037' '\n') || fail "could not read the PR comments"
 field() { sed -nE "s/^$1:[[:space:]]*(.*[^[:space:]])[[:space:]]*$/\1/p" <<<"$opinion" | head -1; }
 
+# The Commit field goes to git as an argument: only a full sha (40 hexadecimal
+# characters, as git prints it) is accepted. Anything else, an option included,
+# is refused before it reaches git. Git itself takes a sha in upper case.
+is_sha() { [[ "$1" =~ ^[0-9a-fA-F]{40}$ ]]; }
+
 # The PR diff at a commit: the diff against the base branch of that moment, by
-# patch-id (its first field, the one that identifies the diff).
+# patch-id (its first field, the one that identifies the diff). --verbatim, not
+# --stable: a whitespace or indentation change is a change too (in YAML or
+# Python it changes behavior), so it must not keep an old approve.
 patch_id() {
   local commit=$1 mb
-  mb=$(git -C "$root" merge-base "$commit" "origin/$base" 2>/dev/null) || return 1
-  git -C "$root" diff "$mb" "$commit" | git -C "$root" patch-id --stable | awk 'NR == 1 { print $1 }'
+  mb=$(git -C "$root" merge-base --end-of-options "$commit" "origin/$base" 2>/dev/null) || return 1
+  git -C "$root" diff "$mb" "$commit" | git -C "$root" patch-id --verbatim | awk 'NR == 1 { print $1 }'
 }
 
 # Whether the approve at commit A still holds on the head: every commit in
@@ -226,17 +233,24 @@ carry_approve() {
   local a=$1 h=$2 afull hfull line parents sha second pa ph
   carried_line=""
   carry_why=""
-  git -C "$root" fetch --no-tags origin "$base" >/dev/null 2>&1 ||
+  a=$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]')
+  h=$(printf '%s' "$h" | tr '[:upper:]' '[:lower:]')
+  git -C "$root" fetch --no-tags --end-of-options origin "$base" >/dev/null 2>&1 ||
     { carry_why="could not fetch origin/$base"; return 1; }
-  git -C "$root" fetch --no-tags origin "$a" >/dev/null 2>&1 ||
+  git -C "$root" fetch --no-tags --end-of-options origin "$a" >/dev/null 2>&1 ||
     { carry_why="could not fetch $a"; return 1; }
-  git -C "$root" fetch --no-tags origin "$h" >/dev/null 2>&1 ||
+  git -C "$root" fetch --no-tags --end-of-options origin "$h" >/dev/null 2>&1 ||
     { carry_why="could not fetch $h"; return 1; }
-  afull=$(git -C "$root" rev-parse --verify --quiet "$a^{commit}" 2>/dev/null) ||
+  afull=$(git -C "$root" rev-parse --verify --quiet --end-of-options "$a^{commit}" 2>/dev/null) ||
     { carry_why="$a is not a commit"; return 1; }
-  hfull=$(git -C "$root" rev-parse --verify --quiet "$h^{commit}" 2>/dev/null) ||
+  hfull=$(git -C "$root" rev-parse --verify --quiet --end-of-options "$h^{commit}" 2>/dev/null) ||
     { carry_why="$h is not a commit"; return 1; }
-  git -C "$root" merge-base --is-ancestor "$afull" "$hfull" 2>/dev/null || return 1
+  git -C "$root" merge-base --is-ancestor "$afull" "$hfull" 2>/dev/null
+  case $? in
+    0) ;;
+    1) carry_why="the approved commit is not an ancestor of the head"; return 1 ;;
+    *) carry_why="could not compare $a with the head"; return 1 ;;
+  esac
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
     read -ra parents <<<"$line"
@@ -272,6 +286,8 @@ else
     refuse "verdict is for another commit: $verdict_commit"
   elif [[ -z "$verdict_commit" ]]; then
     refuse "verdict is for another commit: "
+  elif ! is_sha "$verdict_commit"; then
+    refuse "verdict Commit is not a 40-character hexadecimal sha: $verdict_commit"
   elif carry_approve "$verdict_commit" "$head"; then
     : # The approve is carried to the head: keep carried_line for the output.
   else

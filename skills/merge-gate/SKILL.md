@@ -13,7 +13,7 @@ The script clears a PR only when all of this holds:
 - it closes exactly one ticket, open, with a risk listed in `auto-merge-risk` (or in `command-mode-risk` while the command-mode window is open), and the ticket wasn't edited after the PR was opened;
 - the required checks are green on the latest commit;
 - no file in the diff matches a sensitive path (unless the command-mode window is open and the path is not locked), and no test was removed;
-- the Reviewer's latest verdict is `approve` on the latest commit, or on an earlier commit the gate can carry: every commit after it is a merge of exactly two parents whose second parent is the base branch, and the PR diff is the same in both, by patch-id. The gate then prints, before `CLEARED`, `APPROVE CARRIED: <sha7> → <sha7>, diff igual`. Any failure to compute it (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
+- the Reviewer's latest verdict is `approve` on the latest commit, or on an earlier commit the gate can carry: every commit after it is a merge of exactly two parents whose second parent is the base branch, and the PR diff is the same in both, by patch-id (compared verbatim: a change in whitespace or indentation counts, so a reindent after the approve needs a new one). The gate then prints, before `CLEARED`, `APPROVE CARRIED: <sha7> → <sha7>, diff igual`. Any failure to compute it (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
 
 ## Command mode
 
