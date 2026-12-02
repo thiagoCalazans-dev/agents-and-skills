@@ -199,17 +199,84 @@ while IFS=$'\t' read -r file_status file previous; do
   fi
 done <<<"$files"
 
-# The Reviewer verdict: the latest comment with the marker, approving the latest commit.
+# The Reviewer verdict: the latest comment with the marker, approving the latest
+# commit, or an earlier commit whose only commits after it are merges of the base
+# branch and whose PR diff did not change (the approve is carried).
 marker_json=$(printf '%s' "$marker" | sed 's/\\/\\\\/g; s/"/\\"/g')
 opinion=$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" \
   --jq ".[] | select(.body | contains(\"$marker_json\")) | .body | gsub(\"\\r\"; \"\") | gsub(\"\\n\"; \"\\u001f\")" |
   tail -1 | tr '\037' '\n') || fail "could not read the PR comments"
 field() { sed -nE "s/^$1:[[:space:]]*(.*[^[:space:]])[[:space:]]*$/\1/p" <<<"$opinion" | head -1; }
+
+# The PR diff at a commit: the diff against the base branch of that moment, by
+# patch-id (its first field, the one that identifies the diff).
+patch_id() {
+  local commit=$1 mb
+  mb=$(git -C "$root" merge-base "$commit" "origin/$base" 2>/dev/null) || return 1
+  git -C "$root" diff "$mb" "$commit" | git -C "$root" patch-id --stable | awk 'NR == 1 { print $1 }'
+}
+
+# Whether the approve at commit A still holds on the head: every commit in
+# A..head is a merge of exactly two parents whose second parent is the base
+# branch, and the PR diff is the same in A and in the head. On success sets
+# carried_line; on failure sets carry_why and returns 1.
+carried_line=""
+carry_why=""
+carry_approve() {
+  local a=$1 h=$2 afull hfull line parents sha second pa ph
+  carried_line=""
+  carry_why=""
+  git -C "$root" fetch --no-tags origin "$base" >/dev/null 2>&1 ||
+    { carry_why="could not fetch origin/$base"; return 1; }
+  git -C "$root" fetch --no-tags origin "$a" >/dev/null 2>&1 ||
+    { carry_why="could not fetch $a"; return 1; }
+  git -C "$root" fetch --no-tags origin "$h" >/dev/null 2>&1 ||
+    { carry_why="could not fetch $h"; return 1; }
+  afull=$(git -C "$root" rev-parse --verify --quiet "$a^{commit}" 2>/dev/null) ||
+    { carry_why="$a is not a commit"; return 1; }
+  hfull=$(git -C "$root" rev-parse --verify --quiet "$h^{commit}" 2>/dev/null) ||
+    { carry_why="$h is not a commit"; return 1; }
+  git -C "$root" merge-base --is-ancestor "$afull" "$hfull" 2>/dev/null || return 1
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    read -ra parents <<<"$line"
+    sha=${parents[0]}
+    if ((${#parents[@]} != 3)); then
+      carry_why="$sha is not a merge"
+      return 1
+    fi
+    second=${parents[2]}
+    git -C "$root" merge-base --is-ancestor "$second" "origin/$base" 2>/dev/null || {
+      carry_why="the second parent of $sha is not $base"
+      return 1
+    }
+  done < <(git -C "$root" rev-list --first-parent --parents "$afull..$hfull")
+  pa=$(patch_id "$afull") || { carry_why="could not compute the patch-id of $a"; return 1; }
+  ph=$(patch_id "$hfull") || { carry_why="could not compute the patch-id of $h"; return 1; }
+  [[ -n "$pa" && -n "$ph" ]] || { carry_why="empty diff or patch-id"; return 1; }
+  [[ "$pa" == "$ph" ]] || {
+    carry_why="the diff changed since the approve (patch-id $pa != $ph)"
+    return 1
+  }
+  carried_line="APPROVE CARRIED: ${afull:0:7} → ${hfull:0:7}, diff igual"
+}
+
 if [[ -z "$opinion" ]]; then
   refuse "no Reviewer verdict ($marker)"
 else
-  [[ "$(field Commit)" == "$head" ]] || refuse "verdict is for another commit: $(field Commit)"
-  [[ "$(field Verdict)" == "approve" ]] || refuse "verdict: $(field Verdict)"
+  verdict_commit=$(field Commit)
+  verdict_kind=$(field Verdict)
+  if [[ "$verdict_commit" == "$head" ]]; then
+    [[ "$verdict_kind" == "approve" ]] || refuse "verdict: $verdict_kind"
+  elif [[ "$verdict_kind" != "approve" ]]; then
+    refuse "verdict is for another commit: $verdict_commit"
+  elif [[ -z "$verdict_commit" ]]; then
+    refuse "verdict is for another commit: "
+  elif carry_approve "$verdict_commit" "$head"; then
+    : # The approve is carried to the head: keep carried_line for the output.
+  else
+    refuse "verdict is for another commit: $verdict_commit${carry_why:+; $carry_why}"
+  fi
 fi
 
 # The window can expire or be turned off while the checks above run: when it is
@@ -243,6 +310,9 @@ fi
 if ((${#released[@]} > 0)); then
   mapfile -t released < <(printf '%s\n' "${released[@]}" | sort -u)
   echo "COMMAND MODE: sensitive paths cleared only because the command-mode window is open until $command_until: $(printf '%s, ' "${released[@]}" | sed 's/, $//')"
+fi
+if [[ -n "$carried_line" ]]; then
+  echo "$carried_line"
 fi
 echo "CLEARED: PR $pr at $head"
 echo "MERGE WITH: gh pr merge $pr --$method --match-head-commit $head"

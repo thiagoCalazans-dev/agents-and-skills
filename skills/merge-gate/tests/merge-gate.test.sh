@@ -17,7 +17,7 @@ args="\$*"
 case "\$args" in
   "repo view"*) echo "acme/app" ;;
   *"closingIssuesReferences"*) echo "\${FAKE_CLOSES:-7}" ;;
-  "pr view"*) printf 'OPEN\tfalse\tmain\tMERGEABLE\t$head_sha\t2026-11-20T10:00:00Z\n' ;;
+  "pr view"*) printf 'OPEN\tfalse\tmain\tMERGEABLE\t%s\t2026-11-20T10:00:00Z\n' "\${FAKE_HEAD:-$head_sha}" ;;
   "api graphql"*) printf 'OPEN\t%s\t-\n' "\${FAKE_LABELS:-risk:high}" ;;
   *check-runs*)
     # A real CI query takes a while: a hook can expire or close the window meanwhile.
@@ -26,7 +26,7 @@ case "\$args" in
     ;;
   *compare*) echo 0 ;;
   *"/files"*) printf '%b\n' "\${FAKE_FILES:-modified\tsrc/app.go\t}" ;;
-  *"/comments"*) printf '<!-- REVIEWER-VERDICT -->\037Verdict: approve\037Commit: %s\037Round: 1/2\n' "\${FAKE_COMMIT:-$head_sha}" ;;
+  *"/comments"*) printf '<!-- REVIEWER-VERDICT -->\037Verdict: %s\037Commit: %s\037Round: 1/2\n' "\${FAKE_VERDICT:-approve}" "\${FAKE_COMMIT:-\${FAKE_HEAD:-$head_sha}}" ;;
   *) echo "fake gh: unexpected: \$args" >&2; exit 1 ;;
 esac
 FAKE
@@ -190,5 +190,142 @@ check_mode "status after off" 0 "COMMAND MODE OFF" status
 expect "after off, risk:high calls the human" 10 "command mode: off" FAKE_LABELS=risk:high
 expect "after off, docs/agents/ calls the human as a sensitive path" 10 "sensitive path: docs/agents/merge-gate.md; command mode: off" FAKE_LABELS=risk:medium 'FAKE_FILES=modified\tdocs/agents/merge-gate.md\t'
 expect "after off, a sensitive path calls the human" 10 "sensitive path: deploy/x.yml; command mode: off" FAKE_LABELS=risk:medium 'FAKE_FILES=modified\tdeploy/x.yml\t'
+
+# The approve carried over commits after it: a real git repo with an origin and
+# a local origin/<base>, no network.
+write_config
+G="$tmp/repo"
+git -C "$G" config user.email test@example.com
+git -C "$G" config user.name "Merge gate tests"
+git -C "$G" switch -q -c main
+git -C "$G" add -A && git -C "$G" commit -qm "base"
+git init -q --bare "$tmp/origin.git"
+git -C "$G" remote add origin "$tmp/origin.git"
+git -C "$G" push -q origin main
+commit_file() { # file, content, message
+  printf '%s\n' "$2" >"$G/$1"
+  git -C "$G" add -A
+  git -C "$G" commit -qm "$3"
+}
+push_branch() { git -C "$G" push -q origin "$1" && git -C "$G" fetch -q origin main; }
+
+# A ticket commit, then two times the base moves and comes in by a merge.
+git -C "$G" switch -q -c carried main
+commit_file feature.txt ticket "ticket change"
+a_carried=$(git -C "$G" rev-parse HEAD)
+git -C "$G" switch -q main
+commit_file develop.txt first "base moves"
+git -C "$G" push -q origin main
+git -C "$G" switch -q carried
+git -C "$G" merge -q --no-ff main -m "Merge branch 'main' into carried"
+git -C "$G" switch -q main
+commit_file develop2.txt second "base moves again"
+git -C "$G" push -q origin main
+git -C "$G" switch -q carried
+git -C "$G" merge -q --no-ff main -m "Merge branch 'main' into carried"
+head_carried=$(git -C "$G" rev-parse HEAD)
+push_branch carried
+
+expect "an approve on an earlier commit is carried when only the base came in" 0 \
+  "APPROVE CARRIED: ${a_carried:0:7} → ${head_carried:0:7}, diff igual" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried"
+expect "the carried approve still clears the PR" 0 "CLEARED: PR 42" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried"
+out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried")
+if [[ "$out" == *"APPROVE CARRIED:"*"CLEARED:"* ]]; then
+  echo "ok   the carried line comes before CLEARED"
+else
+  echo "FAIL the carried line comes before CLEARED"; failures=$((failures + 1))
+fi
+out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried" FAKE_CHECK=failure)
+if [[ "$out" == *"APPROVE CARRIED"* ]]; then
+  echo "FAIL a red check does not carry the approve"; failures=$((failures + 1))
+else
+  echo "ok   a red check does not carry the approve"
+fi
+expect "a red check on the head still calls the human while carrying" 10 "check 'CI': failure" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried" FAKE_CHECK=failure
+expect "a request-changes verdict on the head refuses" 10 "verdict: request-changes" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_VERDICT=request-changes
+expect "a request-changes verdict on an earlier commit refuses as before" 10 "verdict is for another commit: $a_carried" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried" FAKE_VERDICT=request-changes
+
+# A commit that is not a merge between A and the head refuses.
+git -C "$G" switch -q -c plain main
+commit_file plain.txt ticket "ticket change"
+a_plain=$(git -C "$G" rev-parse HEAD)
+commit_file plain2.txt more "more work"
+head_plain=$(git -C "$G" rev-parse HEAD)
+push_branch plain
+expect "a commit that is not a merge refuses the carried approve" 10 "verdict is for another commit: $a_plain" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_plain" FAKE_COMMIT="$a_plain"
+
+# A merge of a branch that is not the base refuses too.
+git -C "$G" switch -q -c foreign main
+commit_file foreign.txt ticket "ticket change"
+a_foreign=$(git -C "$G" rev-parse HEAD)
+git -C "$G" switch -q -c other main
+commit_file other.txt other "other work"
+git -C "$G" push -q origin other
+git -C "$G" switch -q foreign
+git -C "$G" merge -q --no-ff other -m "Merge branch 'other' into foreign"
+head_foreign=$(git -C "$G" rev-parse HEAD)
+push_branch foreign
+expect "a merge of another branch refuses the carried approve" 10 "verdict is for another commit: $a_foreign" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_foreign" FAKE_COMMIT="$a_foreign"
+
+# A hand-resolved conflict changed the diff: the patch-id differs.
+git -C "$G" switch -q main
+commit_file conflict.txt base "conflict base"
+git -C "$G" push -q origin main
+git -C "$G" switch -q -c conflict main
+commit_file conflict.txt ticket "ticket side"
+a_conflict=$(git -C "$G" rev-parse HEAD)
+git -C "$G" switch -q main
+commit_file conflict.txt develop "base side"
+git -C "$G" push -q origin main
+git -C "$G" switch -q conflict
+git -C "$G" merge main -m "Merge branch 'main' into conflict" >/dev/null 2>&1
+printf 'resolved\n' >"$G/conflict.txt"
+git -C "$G" add -A && git -C "$G" commit -qm "resolve conflict by hand"
+head_conflict=$(git -C "$G" rev-parse HEAD)
+push_branch conflict
+expect "a changed patch-id refuses the carried approve" 10 "the diff changed since the approve" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_conflict" FAKE_COMMIT="$a_conflict"
+out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_conflict" FAKE_COMMIT="$a_conflict")
+if [[ "$out" == *"CLEARED"* ]]; then
+  echo "FAIL a changed patch-id never clears"; failures=$((failures + 1))
+else
+  echo "ok   a changed patch-id never clears"
+fi
+
+# An approve that is not an ancestor of the head refuses.
+git -C "$G" switch -q -c side main
+commit_file side.txt side "side work"
+a_side=$(git -C "$G" rev-parse HEAD)
+git -C "$G" push -q origin side
+expect "an approve that is not an ancestor refuses" 10 "verdict is for another commit: $a_side" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_side"
+
+# A calculation that fails refuses with the reason and exit 10, never 2.
+expect "a commit that cannot be fetched refuses with the reason" 10 "verdict is for another commit: deadbeef; could not fetch" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT=deadbeef
+expect "a commit that cannot be resolved refuses with the reason" 10 "could not fetch" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT=0123456789abcdef0123456789abcdef01234567
+
+# An empty diff has no patch-id: refuse.
+git -C "$G" switch -q main
+git -C "$G" switch -q -c empty main
+git -C "$G" commit -q --allow-empty -m "nothing here"
+a_empty=$(git -C "$G" rev-parse HEAD)
+git -C "$G" switch -q main
+commit_file later.txt later "base moves later"
+git -C "$G" push -q origin main
+git -C "$G" switch -q empty
+git -C "$G" merge -q --no-ff main -m "Merge branch 'main' into empty"
+head_empty=$(git -C "$G" rev-parse HEAD)
+push_branch empty
+expect "an empty diff has no patch-id and refuses" 10 "empty diff or patch-id" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_empty" FAKE_COMMIT="$a_empty"
 
 ((failures == 0)) && echo "all passed" || { echo "$failures failed"; exit 1; }
