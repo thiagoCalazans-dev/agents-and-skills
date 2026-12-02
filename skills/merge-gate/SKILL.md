@@ -13,11 +13,11 @@ The script clears a PR only when all of this holds:
 - it closes exactly one ticket, open, with a risk listed in `auto-merge-risk` (or in `command-mode-risk` while the command-mode window is open), and the ticket wasn't edited after the PR was opened;
 - the required checks are green on the latest commit;
 - no file in the diff matches a sensitive path (unless the command-mode window is open and the path is not locked), and no test was removed;
-- the Reviewer's latest verdict is `approve` on the latest commit.
+- the Reviewer's latest verdict is `approve` on the latest commit, or on an earlier commit the gate can carry: every commit after it is a merge of exactly two parents whose second parent is the base branch, and the PR diff is the same in both, by patch-id. The gate then prints, before `CLEARED`, `APPROVE CARRIED: <sha7> → <sha7>, diff igual`. Any failure to compute it (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
 
 ## Command mode
 
-`command-mode-risk` (optional block in `merge-gate.md`) turns on command mode for the repo. **Only while the command-mode window is open**, the risks it lists land without a human and sensitive paths no longer block, for any risk, **except the locked paths**: always `^docs/agents/` and `^\.github/` (the gate's rules and the CI), plus the regexes in the optional `command-mode-locked-paths` block, which can only add to them. A PR touching a locked path always calls the human, with `gate rules path: <path>; never cleared by command mode`. Everything else above still applies: green checks, the approving verdict on the latest commit, no removed test, exactly one ticket. The window is a file outside the repo with an absolute end time; it closes on its own when that time passes, the gate never trusts one ending more than 24h ahead, rejects a relative end time, and reads it again right before clearing, so a window that expires or is turned off while the checks run refuses (`command mode closed while the gate ran: <reason>`). Without the block, or with the window closed, nothing changes. Manage it from the repo root with `~/.claude/skills/merge-gate/scripts/command-mode.sh` (or the Codex path):
+`command-mode-risk` (optional block in `merge-gate.md`) turns on command mode for the repo. **Only while the command-mode window is open**, the risks it lists land without a human and sensitive paths no longer block, for any risk, **except the locked paths**: always `^docs/agents/` and `^\.github/` (the gate's rules and the CI), plus the regexes in the optional `command-mode-locked-paths` block, which can only add to them. A PR touching a locked path always calls the human, with `gate rules path: <path>; never cleared by command mode`. Everything else above still applies: green checks, the approving verdict on the latest commit or carried from an earlier one, no removed test, exactly one ticket. The window is a file outside the repo with an absolute end time; it closes on its own when that time passes, the gate never trusts one ending more than 24h ahead, rejects a relative end time, and reads it again right before clearing, so a window that expires or is turned off while the checks run refuses (`command mode closed while the gate ran: <reason>`). Without the block, or with the window closed, nothing changes. Manage it from the repo root with `~/.claude/skills/merge-gate/scripts/command-mode.sh` (or the Codex path):
 
 ```bash
 <command-mode> on 06:00    # open until the next 06:00 (or an ISO date-time), at most 24h ahead
@@ -63,7 +63,7 @@ With no pending findings, skip this step.
 
 ## 4. Merge
 
-1. Comment on the PR with the gate's result (including every `COMMAND MODE:` line, if any) and one paragraph of your judgement and, if there were pending findings, the human's choice.
+1. Comment on the PR with the gate's result (including every `COMMAND MODE:` line and the `APPROVE CARRIED:` line, if any) and one paragraph of your judgement and, if there were pending findings, the human's choice.
 2. Run the gate again and the merge in **one command line**, joined by `&&`:
 
    ```bash

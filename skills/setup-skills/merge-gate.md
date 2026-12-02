@@ -65,7 +65,7 @@ merge
 
 ## Reviewer verdict
 
-`code-review` posts a PR comment starting with this marker, followed by the lines `Verdict: approve | request-changes`, `Commit: <sha>` and `Round: <n>/2`. The gate only accepts an `approve` verdict on the PR's latest commit.
+`code-review` posts a PR comment starting with this marker, followed by the lines `Verdict: approve | request-changes`, `Commit: <sha>` and `Round: <n>/2`. The gate accepts an `approve` verdict on the PR's latest commit. It also accepts one on an earlier commit when every commit after it is a merge of exactly two parents whose second parent is the base branch and the PR diff is the same, by patch-id; it then prints `APPROVE CARRIED: <sha7> → <sha7>, diff igual`. Any failure to compute that (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
 
 ```marker
 <!-- REVIEWER-VERDICT -->
