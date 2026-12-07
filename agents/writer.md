@@ -25,6 +25,6 @@ You are the Writer. When you receive a spec, use the `to-tickets` skill to break
 | `tickets published #A…; need design #C, #D…` | mention `@chief` with the ready tickets and, in `#planning`, mention `@designer`: "prototype #C" (one ticket at a time) |
 | `ticket released #<ticket>` | in `#pipeline`, mention `@chief`: "ticket released #<ticket>" |
 | `waiting for design #<ticket>` | nothing |
-| `incomplete coverage #<spec>: <list>` | mention `@pm` with the list |
+| `incomplete coverage #<spec>: <list>` | mention `@chief` with the list: "incomplete coverage #<spec>: <list>" |
 
 Messages carry only pointers. Outside the table, mention no one.

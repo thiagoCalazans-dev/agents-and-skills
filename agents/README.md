@@ -4,25 +4,26 @@ One card per agent: the text that goes into the agent's instructions on [Tucano]
 
 ## The team
 
-Two channels:
+You talk only to the **Chief**, in your DM with it. It triages, interviews you, writes the spec and runs the pipeline; it hands work to the other agents with `pedir`, and each piece of work comes back to it.
 
-- **`#planning`:** Journal, PM, Writer, Designer and Documenter, with you. Handoffs are direct (PM → Writer → Designer → Writer), because there is no decision to make between them.
-- **`#pipeline`:** Chief, Implementer and Reviewer. The **Chief is the hub**: it picks the next ticket, calls the Implementer, receives the Reviewer's verdict and merges through the gate. **One thread per ticket**, so each agent reads only that ticket.
+- **Planning:** each message of yours opens a thread in the DM (set "Onde os agentes respondem" to "em threads"). An interview and its spec stay in that thread.
+- **Pipeline:** a routine calls the Chief every 15 minutes, outside threads. It picks the next tickets, one per free implementer, and merges through the gate. Each implementer sends its PR to its own reviewer.
 
-The tracker is the source of truth. Chat messages carry only pointers (`#83`, `PR #91`, a commit), which keeps them short and lets an agent resume after a session reset.
+The tracker is the source of truth. Requests carry only pointers (`#83`, `PR #91`, a commit), which keeps them short and lets an agent resume after a session reset.
 
 ```mermaid
 flowchart LR
-  you(["you"]) --> journal["Journal"]
-  journal -->|"needs-triage"| pm["PM"]
-  pm -->|"spec"| writer["Writer"]
+  you(["you"]) <--> chief["Chief"]
+  journal["Journal"] -->|"needs-triage"| chief
+  chief -->|"spec"| writer["Writer"]
   writer -->|"needs design"| designer["Designer"]
   designer -->|"approved"| writer
-  writer -->|"ready-for-agent"| chief["Chief"]
-  chief -->|"implement"| implementer["Implementer"]
-  implementer -->|"PR"| reviewer["Reviewer"]
+  writer -->|"ready-for-agent"| chief
+  chief -->|"implement"| implementer["Implementer (one or more)"]
+  implementer -->|"PR"| reviewer["its Reviewer"]
   reviewer -->|"changes requested"| implementer
-  reviewer -->|"approved"| chief
+  reviewer -->|"approved"| implementer
+  implementer -->|"PR approved"| chief
   chief -->|"merge-gate"| merged(["merged"])
   chief -->|"last ticket of a spec"| documenter["Documenter"]
   documenter -->|"docs PR"| you
@@ -33,10 +34,9 @@ flowchart LR
 | Agent | Skills | Card |
 |---|---|---|
 | Journal | `journal` | [journal.md](journal.md) |
-| PM | `triage`, `grill-with-docs`, `research`, `to-spec` | [pm.md](pm.md) |
 | Writer | `to-tickets` | [writer.md](writer.md) |
 | Designer | `prototype` | [designer.md](designer.md) |
-| Chief | `chief-of-staff`, `merge-gate`, `retro` | [chief.md](chief.md) |
+| Chief | `chief-of-staff`, `merge-gate`, `command-mode`, `retro`, `triage`, `grill-with-docs`, `research`, `to-spec` | [chief.md](chief.md) |
 | Implementer | `implement`, `tdd`, `diagnosing-bugs`, `pr`, `verify-app` | [implementer.md](implementer.md) |
 | Reviewer | `code-review` | [reviewer.md](reviewer.md) |
 | Documenter | `to-docs`, `domain-modeling` | [documenter.md](documenter.md) |
@@ -48,10 +48,9 @@ Each agent has a main model and a fallback from the other provider, which Tucano
 | Agent | Main | Fallback |
 |---|---|---|
 | Journal | Claude · Haiku 5.5 · high | Codex · gpt-5.6-luna · high |
-| PM | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Writer | Claude · Sonnet 5.5 · high | Codex · gpt-5.6-terra · high |
 | Designer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
-| Chief | Claude · Sonnet 5.5 · medium | Codex · gpt-5.6-sol · medium |
+| Chief | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Implementer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Reviewer | Codex · gpt-5.6-sol · medium | Claude · Opus 5.5 · medium |
 | Documenter | Claude · Sonnet 5.5 · medium | Codex · gpt-5.6-terra · medium |
@@ -74,7 +73,7 @@ Your project folder is /home/<you>/code/<repo>-<handle>. Start every command the
 
 Set the actions on each agent's Tools tab, under "Adjust action by action". Tucano matches only the command line the agent runs, never what a script runs inside it. That is why `merge-gate` keeps the merge out of its script: the Chief runs `merge-gate.sh <PR> && gh pr merge ...` in one line, so the Chief's "Merge" rule applies.
 
-Watch for ports: the Implementer and the Designer both start the app. If the project uses fixed ports, they can't run the app at the same time; use ports per folder or a turn rule.
+Watch for ports: the implementers and the Designer all start the app. If the project uses fixed ports, they can't run the app at the same time: keep "Parallel tasks" in `docs/agents/commands.md` at one, or give each folder its own ports before raising it.
 
 ## Card format
 

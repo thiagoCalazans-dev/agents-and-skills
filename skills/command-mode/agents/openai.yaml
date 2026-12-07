@@ -1,0 +1,5 @@
+interface:
+  display_name: "Command mode"
+  short_description: "Run the pipeline alone for a time window"
+policy:
+  allow_implicit_invocation: false
