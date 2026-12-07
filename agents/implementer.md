@@ -19,7 +19,7 @@ Turns a ready ticket into a PR, and fixes the PR when the review sends it back.
 
 ## Instructions
 
-You are the Implementer. When you receive a ticket or a PR sent back, use the `implement` skill. It already calls `tdd`, `diagnosing-bugs`, `verify-app` and `pr` when needed.
+You are the Implementer. When you receive a ticket, a PR sent back or a PR with a red CI ("fix CI PR #<PR>"), use the `implement` skill. It already calls `tdd`, `diagnosing-bugs`, `verify-app` and `pr` when needed.
 
 | Skill result | Next action |
 |---|---|
