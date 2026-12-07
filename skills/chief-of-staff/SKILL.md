@@ -28,7 +28,9 @@ Done when you know where every PR and every ticket in flight stands.
 Go in order. Each item can produce an action; carry on to the end of the list.
 
 1. **Approved PR:** a PR whose verdict is `approve` on the latest commit, or on an earlier commit the gate can carry (the commits after it only bring the base branch in and the PR diff is the same) → run the `merge-gate` skill on it (it pauses for the human's answer when the Reviewer left pending findings). If it ends in `waiting for CI`, the action is `waiting #<PR>`. If it ends in `call the human` or `error`, the action is `call the human`.
-2. **Rounds exhausted:** a PR whose latest verdict says "Round: 3/2" → `call the human`.
+2. **Rounds exhausted or CI red:**
+   - a PR whose latest verdict says "Round: 3/2" → `call the human`;
+   - a PR whose required checks (`merge-gate.md`) failed on its latest commit → `fix CI PR #<PR>`, or `call the human` if it already has two comments starting with `CI fix:`. Checks still running aren't red: leave the PR to item 1.
 3. **Spec done:** an open spec, without the `to-docs` role, whose tickets are all closed → apply `to-docs` to it and produce the action `document spec #N`. **Never close the spec.**
 4. **Pipeline full:** read the limit under "Parallel tasks" in `commands.md` ("one at a time" is 1, "up to N" is N). Count the work in flight: each ticket `in-progress` or closed by a PR still open and unmerged counts once. If it reaches the limit → the action is `waiting #<ticket or PR>` for each one in flight. Stop here.
 5. **Next tickets:** free slots = the limit minus the work in flight. On the frontier, pick up to that many tickets, lowest number first, that are `ready-for-agent`, not `in-progress`, with every blocker closed and not blocked by a ticket in flight → one `implement #<ticket>` per ticket. Which implementer takes each one belongs to whoever invoked this skill.
@@ -71,6 +73,7 @@ End with **one line per action**, in the order decided:
 | Result | What the tracker holds |
 |---|---|
 | `merged PR #<PR>` | the merge and the decision comment (via `merge-gate`) |
+| `fix CI PR #<PR>` | nothing yet; the implementer fixes it in CI fix mode |
 | `document spec #<spec>` | the `to-docs` role on the spec |
 | `implement #<ticket>` | nothing yet; the ticket stays `ready-for-agent`. One line per free slot |
 | `waiting #<ticket or PR>` | nothing |

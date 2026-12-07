@@ -45,7 +45,7 @@ End in `call the human` when:
 - the diff strays outside the ticket's scope;
 - the evidence on the PR doesn't show what the verdict claims;
 - a visual change touches many screens or changes the visual identity, not just what the ticket asks;
-- a test was weakened to pass;
+- a test was weakened to pass, or an existing test changed without its reason in the PR's "Changed tests" section;
 - an acceptance criterion needs validation by a human or a real external service.
 
 ## 3. Pending reviewer findings
