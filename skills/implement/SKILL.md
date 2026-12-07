@@ -49,10 +49,11 @@ Done when you can say, for every acceptance criterion, where in the code it will
 - **Uncovered case:** if the spec and docs don't cover a situation you need, or contradict each other, end in `blocked` with the question. Search the docs for the term first (`grep`), since you haven't read them all.
 - **New library or schema change:** only as the repo's docs prescribe. If they say nothing, end in `blocked`.
 - **Commits:** small, coherent, in the repo's convention.
+- **Existing tests:** a failing existing test means the code is wrong. Never change an existing test's assertions or expected values, delete it, skip it or narrow it to make it pass. The only exception is a behaviour the ticket or its spec explicitly changes: then update the test and list it in the PR's "Changed tests" section with the spec line that changes it. If you think an existing test is wrong and the spec doesn't say so, end in `blocked` with the question; don't decide it.
 
 ## 4. Validate
 
-1. Run the lint, tests and other checks in `commands.md`. Everything must pass, without disabling rules or skipping tests. When filtering output, start the command with `set -o pipefail`.
+1. Run the lint, tests and other checks `commands.md` lists for before the PR (all of them, if it doesn't say which). Everything must pass, without disabling rules or skipping tests. When filtering output, start the command with `set -o pipefail`. The full suite `commands.md` leaves to CI runs there; a red CI comes back to you in CI fix mode.
 2. Walk every acceptance criterion and record its evidence: the test, the command and its output.
 3. **Evidence:** if the ticket has UI or the risk is `risk:medium` or `risk:high`, use the `verify-app` skill. On `failed`, fix and verify again; a flow you can't get to pass goes into the PR as "not verified". With `risk:low` and no UI, skip it.
 
@@ -65,6 +66,7 @@ Done when every criterion has evidence, or is listed as "not verifiable" with th
    - each acceptance criterion with its evidence;
    - what was read and what was left out;
    - decisions made and docs changed;
+   - a "Changed tests" section: each existing test changed, with the spec line that changes its behaviour, or "none";
    - what couldn't be verified;
    - an "Out of scope" section with suggestions.
 3. If `verify-app` ran, publish the evidence to the PR through its phase 6.
@@ -76,9 +78,23 @@ End in `PR opened #<PR>`.
 
 1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`. Check the verdict is `request-changes` and covers the latest commit. If it doesn't, end in `blocked`.
 2. Check out the PR branch and update it. If the main branch has moved on, bring it in with `git merge origin/<main branch>`.
-3. Fix the verdict's findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code.
+3. Fix the verdict's findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
 4. Validate as in step 4 and push the commits.
 5. Comment on the PR what changed, finding by finding.
+
+End in `PR updated #<PR>`.
+
+## CI fix mode
+
+When asked to fix the CI of a PR (a required check red on its latest commit):
+
+1. Read which jobs failed and why: `gh pr checks <PR>` and `gh run view <run> --log-failed`. Keep only the failures, not the whole log.
+2. Check out the PR branch and update it, as in fix mode step 2.
+3. Decide where the failure comes from:
+   - **this PR's change:** fix the code. The rule on existing tests (step 3) still holds: a test that broke is fixed in the code, never in the test, unless the spec changes that behaviour;
+   - **not this PR** (the same job is red on the main branch, an external service, a flaky test that passes on a rerun): don't change code. End in `blocked` with the evidence (the job, the failing lines, the main branch run).
+4. Validate as in step 4, including the failed tests, and push the commits.
+5. Comment on the PR, starting with `CI fix:`, the failing job, the cause and what changed.
 
 End in `PR updated #<PR>`.
 

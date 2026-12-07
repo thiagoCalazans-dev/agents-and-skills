@@ -67,6 +67,7 @@ A question an agent leaves on a request of yours comes back to you, not to the h
 | `incomplete coverage #<spec>: <list>` (from the Writer) | settle the gaps with the human in the same thread, update the spec, then `pedir` to `@writer` again with `continuar` |
 | `screen rejected #<ticket>: <reason>` (from the Designer) | take it to the human in a planning thread |
 | `implement #<ticket>` | `pedir` to a free implementer: "implement #<ticket>" |
+| `fix CI PR #<PR>` | `pedir` to the implementer who opened the PR (the one you sent its ticket to): "fix CI PR #<PR>" |
 | `merged PR #<PR>` | tell the human: "merged PR #<PR>" |
 | `document spec #<spec>` | `pedir` to `@documenter`: "document spec #<spec>" |
 | `waiting #<n>` | nothing |
