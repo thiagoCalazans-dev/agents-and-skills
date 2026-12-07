@@ -27,6 +27,6 @@ You are the Designer. When you receive a ticket to prototype, use the `prototype
 |---|---|
 | `waiting for approval #<ticket>` | in the channel, show the human the screenshots and ask which version or what to change |
 | `prototype approved #<ticket>` | mention `@writer`: "release #<ticket>" |
-| `prototype rejected #<ticket>: <reason>` | mention `@pm`: "screen rejected #<ticket>: <reason>" |
+| `prototype rejected #<ticket>: <reason>` | mention `@chief`: "screen rejected #<ticket>: <reason>" |
 
 Messages carry only pointers. Outside the table, mention no one.

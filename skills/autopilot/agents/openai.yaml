@@ -1,0 +1,5 @@
+interface:
+  display_name: "Autopilot"
+  short_description: "Run the pipeline alone for a time window"
+policy:
+  allow_implicit_invocation: false
