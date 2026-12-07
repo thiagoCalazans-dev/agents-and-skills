@@ -59,7 +59,7 @@ Before any merge, read the Reviewer's latest verdict on the PR (and its earlier 
    - **Resolve before merging:** do not merge. End in `call the human PR #<PR>: findings to resolve before merge`, listing them.
 3. The answer only settles the findings. It never bypasses the gate: a gate that refuses (exit 10 or 11), a risk the gate does not clear, a sensitive path it does not clear or any other restriction above still stops the merge. If the PR gets a new commit, read the findings again.
 
-With no pending findings, skip this step. While the `command-mode` skill drives the pipeline with the window open, it handles pending findings instead (its step 3).
+With no pending findings, skip this step. While the `autopilot` skill drives the pipeline with the window open, it handles pending findings instead (its step 3).
 
 ## 4. Merge
 

@@ -36,7 +36,7 @@ flowchart LR
 | Journal | `journal` | [journal.md](journal.md) |
 | Writer | `to-tickets` | [writer.md](writer.md) |
 | Designer | `prototype` | [designer.md](designer.md) |
-| Chief | `chief-of-staff`, `merge-gate`, `command-mode`, `retro`, `triage`, `grill-with-docs`, `research`, `to-spec` | [chief.md](chief.md) |
+| Chief | `chief-of-staff`, `merge-gate`, `autopilot`, `retro`, `triage`, `grill-with-docs`, `research`, `to-spec` | [chief.md](chief.md) |
 | Implementer | `implement`, `tdd`, `diagnosing-bugs`, `pr`, `verify-app` | [implementer.md](implementer.md) |
 | Reviewer | `code-review` | [reviewer.md](reviewer.md) |
 | Documenter | `to-docs`, `domain-modeling` | [documenter.md](documenter.md) |
