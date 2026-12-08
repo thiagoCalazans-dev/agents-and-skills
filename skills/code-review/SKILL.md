@@ -74,6 +74,8 @@ Read the ticket's risk role (`labels.md`):
 
 On a re-review, both also get the findings already posted, told not to repeat them and to check whether they were resolved.
 
+If you can't dispatch sub-agents, run the two axes yourself, in two separate passes with the same briefs, Spec first, and say so in the verdict.
+
 ## 4. Decide the verdict
 
 Present the reports under `## Standards` and `## Spec`, verbatim or lightly cleaned. **Don't merge or rerank findings across axes.** End with one line: the total findings per axis and the worst within each.
