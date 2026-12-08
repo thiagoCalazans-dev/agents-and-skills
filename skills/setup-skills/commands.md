@@ -9,7 +9,7 @@ The commands of this repo that the skills run, from the repo root. This file is 
 | Tests | `<command>` |
 | Lint and formatting | `<command>` |
 | Generated-code check | `<command, if any>` |
-| UI prototype | `<command that runs the prototype from a prototype/* branch>` |
+| UI prototype | `<command that runs the prototype from a prototype/* branch>`; optional: the address the human opens from another device (e.g. a VPN or tailnet name and the folder's port), for live links |
 
 ## Main branch
 

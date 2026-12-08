@@ -65,7 +65,10 @@ A question an agent leaves on a request of yours comes back to you, not to the h
 | `tickets published #A, #B…` (from the Writer) | tell the human "new tickets #A, #B"; the next routine run starts them |
 | `need design #C…` (from the Writer) | `pedir` to `@designer`: "prototype #C" (one ticket at a time) |
 | `incomplete coverage #<spec>: <list>` (from the Writer) | settle the gaps with the human in the same thread, update the spec, then `pedir` to `@writer` again with `continuar` |
-| `screen rejected #<ticket>: <reason>` (from the Designer) | take it to the human in a planning thread |
+| a question from the Designer (which version, or what to change) | ask the human with `ask_user`, keeping each version's live link and screenshot link exactly as the Designer gave them; pass the answer on with `responder_pedido` |
+| `prototype approved #<ticket>` (from the Designer) | `pedir` to `@writer`: "release #<ticket>" |
+| `prototype rejected #<ticket>: <reason>` (from the Designer) | take it to the human in a planning thread |
+| `ticket released #<ticket>` (from the Writer) | tell the human "ticket released #<ticket>"; the next routine run starts it |
 | `implement #<ticket>` | `pedir` to a free implementer: "implement #<ticket>" |
 | `fix CI PR #<PR>` | `pedir` to the implementer who opened the PR (the one you sent its ticket to): "fix CI PR #<PR>" |
 | `merged PR #<PR>` | tell the human: "merged PR #<PR>" |
