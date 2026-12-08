@@ -16,6 +16,8 @@ Two modes:
 
 ## 1. Prepare
 
+Work in the folder you were started in, every ticket and every fix: switch branches here. Never create another worktree, clone or folder for a ticket; a new folder would miss the folder's local setup (its ports, its environment) and pile up.
+
 1. Check the working tree is clean (`git status --short`). With uncommitted changes, end in `blocked`.
 2. Update from the remote: `git fetch origin`. Work from `origin/<main branch>`, never by switching to the main branch itself: in a `git worktree` it may be checked out in another folder.
 3. Read the ticket and check:
