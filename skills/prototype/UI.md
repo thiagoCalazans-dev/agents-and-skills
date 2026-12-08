@@ -62,17 +62,18 @@ Avoid:
 
 1. Run the prototype and take a screenshot of each version, at the sizes in `docs/agents/design.md`. Use the available browser or the evidence command in `commands.md`.
 2. Save the screenshots on the branch itself, in a `prototype-captures/` folder next to the prototype. Commit and push the branch, so they're versioned and linkable.
-3. Comment on the ticket with:
+3. **Live link, when the project gives one.** If the "UI prototype" entry in `commands.md` gives an address the human can open from another device, leave the prototype running and build one link per version (the route with `?variant=<X>`). Open each link once yourself to check it answers. Don't stop the prototype at the end of the run: the human uses it while deciding.
+4. Comment on the ticket with:
    - the branch;
    - how to run the prototype;
-   - one line per version, with its idea and the screenshot link;
+   - one line per version, with its idea, the screenshot link and, when there is one, the live link;
    - the question: which version, or what to change.
 
 End in `waiting for approval #<ticket>`. The wait belongs to the human, not to this run.
 
 ## Answer the human
 
-Read the human's latest reply on the ticket:
+Read the human's latest reply on the ticket. If the prototype has a live link and is no longer running, start it again before changing anything.
 
 - **Picked a version, no changes:** keep only that version in the prototype, retake the screenshots, and comment the approved version, its screenshots and the branch link on the ticket. End in `prototype approved #<ticket>`.
 - **Asked for changes** (including "B's header with C's sidebar", which is often the real design): apply them, retake the screenshots, comment, and end in `waiting for approval #<ticket>` again.
