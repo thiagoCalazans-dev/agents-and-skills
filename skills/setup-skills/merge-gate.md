@@ -2,7 +2,7 @@
 
 What `merge-gate` checks before a merge without a human, and how to classify each ticket's risk. When in doubt, the gate calls the human.
 
-The `merge-gate` script reads the **named code blocks** in this file (`checks`, `sensitive-paths`, `auto-merge-risk`, `marker`, `merge-method` and, optionally, `command-mode-risk` and `command-mode-locked-paths`). Edit the blocks' contents, but keep their names.
+The `merge-gate` script reads the **named code blocks** in this file (`checks`, `sensitive-paths`, `auto-merge-risk`, `marker`, `merge-method` and, optionally, `command-mode-risk`, `command-mode-locked-paths`, `docs-spec-labels` and `docs-paths`). Edit the blocks' contents, but keep their names.
 
 ## Required checks
 
@@ -55,6 +55,14 @@ Optional: risks that land without a human only while the command-mode window is 
 Optional: more paths the command mode never clears, on top of `^docs/agents/` and `^\.github/`, which are always locked. One regular expression per line. This block can only add to them:
 
 ```command-mode-locked-paths
+```
+
+Optional, both or neither: the docs PR of a finished spec (the `to-docs` skill) lands without a risk label. `docs-spec-labels` holds the labels the closed issue must carry, all of them (the spec role and the to-docs role, by their names in `labels.md`); `docs-paths` the only paths such a PR may touch, one regular expression per line. Sensitive paths, green checks and the approving verdict still apply. Leave both out to keep every docs PR with the human.
+
+```docs-spec-labels
+```
+
+```docs-paths
 ```
 
 Merge method (`merge`, `squash` or `rebase`):

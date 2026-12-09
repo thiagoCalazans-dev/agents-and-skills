@@ -43,6 +43,7 @@ write_config() {
     printf '```auto-merge-risk\nrisk:low\nrisk:medium\n```\n'
     [[ "${1:-}" == with-command-mode ]] && printf '```command-mode-risk\nrisk:high\n```\n'
     [[ "${2:-}" == with-locked ]] && printf '```command-mode-locked-paths\n^deploy/\n```\n'
+    [[ "${3:-}" == with-docs ]] && printf '```docs-spec-labels\nspec\nto-docs\n```\n```docs-paths\n^docs/features/\n^GLOSSARY\\.md$\n```\n'
     printf '```marker\n<!-- REVIEWER-VERDICT -->\n```\n'
   } >"$tmp/repo/docs/agents/merge-gate.md"
 }
@@ -71,6 +72,19 @@ expect() { local name=$1 code=$2 text=$3; shift 3; check "$name" "$code" "$text"
 check_mode() { local name=$1 code=$2 text=$3; shift 3; check "$name" "$code" "$text" mode_out "$@"; }
 set_window() { mkdir -p "$tmp/state" && printf '%s\n' "$1" >"$window"; }
 iso() { date -d "$1" -Iseconds; }
+
+# The docs path: a spec waiting for docs, only docs paths, no risk label.
+write_config "" "" with-docs
+rm -f "$window"
+expect "docs PR closing a spec waiting for docs clears" 0 "DOCS: closes spec #7" FAKE_LABELS=spec,to-docs FAKE_FILES='modified\tdocs/features/auth.md\t\nmodified\tGLOSSARY.md\t'
+expect "docs PR touching code calls the human" 10 "outside docs-paths: src/app.go" FAKE_LABELS=spec,to-docs FAKE_FILES='modified\tdocs/features/auth.md\t\nmodified\tsrc/app.go\t'
+expect "docs PR touching the gate rules calls the human" 10 "sensitive path: docs/agents/domain.md" FAKE_LABELS=spec,to-docs FAKE_FILES='modified\tdocs/agents/domain.md\t'
+expect "a spec without to-docs needs a risk label" 10 "risk needs human approval" FAKE_LABELS=spec FAKE_FILES='modified\tdocs/features/auth.md\t'
+expect "docs PR still needs green CI" 10 "check 'CI': failure" FAKE_LABELS=spec,to-docs FAKE_CHECK=failure FAKE_FILES='modified\tdocs/features/auth.md\t'
+expect "docs PR still needs an approving verdict" 10 "verdict: request-changes" FAKE_LABELS=spec,to-docs FAKE_VERDICT=request-changes FAKE_FILES='modified\tdocs/features/auth.md\t'
+expect "a risk ticket keeps its rules with the docs pair configured" 0 "CLEARED: PR 42" FAKE_LABELS=risk:low
+write_config
+expect "without the docs blocks, a spec waiting for docs calls the human" 10 "risk needs human approval" FAKE_LABELS=spec,to-docs FAKE_FILES='modified\tdocs/features/auth.md\t'
 
 # Without the command-mode block, nothing changes.
 write_config
