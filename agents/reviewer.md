@@ -16,7 +16,7 @@ Reviews each PR on two axes (standards and spec) and records the verdict on the 
 - **Skills enabled:** `code-review`.
 - **Monthly limit · per-reply cap:** set after the first week of use.
 
-One reviewer per implementer, all with this same card. Only the name, the folder and the implementer change.
+One reviewer per implementer, and one for the Writer's docs PRs (`@docs-reviewer`), all with this same card. Only the name, the folder and who hands them PRs change. The docs reviewer needs no app and no ports; a cheaper model than the code reviewers is enough, as long as it is from another provider than the Writer's.
 
 ## Instructions
 
