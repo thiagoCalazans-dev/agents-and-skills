@@ -48,6 +48,7 @@ Done when you can say, for every acceptance criterion, where in the code it will
 
 - Ticket with the `bug` role: use the `diagnosing-bugs` skill. Any other: use the `tdd` skill, at the test seams the spec set.
 - **Strict scope:** only what the ticket asks for. Improvements you notice go in the PR's "Out of scope" section, not in the code.
+- **Docs of a ticket without a spec:** when the ticket has no parent spec and it creates, changes or removes a feature rule (its brief's "Docs to update", or what you find while implementing), update the rule files in the same PR, in the format the `to-docs` skill describes: a new rule takes the next free number, a changed or removed rule keeps its old text in "History", and the "History" line cites the ticket. A ticket with a parent spec leaves the docs to the spec's `to-docs` step: don't touch them.
 - **Uncovered case:** if the spec and docs don't cover a situation you need, or contradict each other, end in `blocked` with the question. Search the docs for the term first (`grep`), since you haven't read them all.
 - **New library or schema change:** only as the repo's docs prescribe. If they say nothing, end in `blocked`.
 - **Commits:** small, coherent, in the repo's convention.
@@ -67,7 +68,7 @@ Done when every criterion has evidence, or is listed as "not verifiable" with th
 2. Open the PR against the main branch with the ticket's title. Write the body with the `pr` skill. The **first line** is `Closes #<ticket>`, and it closes no other issue. Also include:
    - each acceptance criterion with its evidence;
    - what was read and what was left out;
-   - decisions made and docs changed;
+   - decisions made and docs changed (for a ticket without a spec, each rule created, changed or removed, or "no rule changed");
    - a "Changed tests" section: each existing test changed, with the spec line that changes its behaviour, or "none";
    - what couldn't be verified;
    - an "Out of scope" section with suggestions.
