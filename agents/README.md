@@ -4,17 +4,16 @@ One card per agent: the text that goes into the agent's instructions on [Tucano]
 
 ## The team
 
-You talk only to the **Chief**, in your DM with it. It triages, interviews you, writes the spec and runs the pipeline; it hands work to the other agents with `pedir`, and each piece of work comes back to it.
+You talk only to the **Chief**, in your DM with it. It files your notes (start the message with "anota:"), triages, interviews you, writes the spec and runs the pipeline; it hands work to the other agents with `pedir`, and each piece of work comes back to it.
 
 - **Planning:** each message of yours opens a thread in the DM (set "Onde os agentes respondem" to "em threads"). An interview and its spec stay in that thread.
-- **Pipeline:** a routine calls the Chief every 15 minutes, outside threads. It picks the next tickets, one per free implementer, and merges through the gate. Each implementer sends its PR to its own reviewer.
+- **Pipeline:** a routine calls the Chief every 15 to 20 minutes (about one CI run), outside threads. It picks the next tickets, one per free implementer, and merges through the gate. Each implementer sends its PR to its own reviewer.
 
 The tracker is the source of truth. Requests carry only pointers (`#83`, `PR #91`, a commit), which keeps them short and lets an agent resume after a session reset.
 
 ```mermaid
 flowchart LR
   you(["you"]) <--> chief["Chief"]
-  journal["Journal"] -->|"needs-triage"| chief
   chief -->|"spec"| writer["Writer"]
   writer -->|"needs design"| designer["Designer"]
   designer -->|"approved"| writer
@@ -25,35 +24,32 @@ flowchart LR
   reviewer -->|"approved"| implementer
   implementer -->|"PR approved"| chief
   chief -->|"merge-gate"| merged(["merged"])
-  chief -->|"last ticket of a spec"| documenter["Documenter"]
-  documenter -->|"docs PR"| you
+  chief -->|"last ticket of a spec"| writer
+  writer -->|"docs PR (closes the spec)"| chief
+  chief -->|"review"| reviewer
 ```
 
 ## Cards
 
 | Agent | Skills | Card |
 |---|---|---|
-| Journal | `journal` | [journal.md](journal.md) |
-| Writer | `to-tickets` | [writer.md](writer.md) |
+| Writer | `to-tickets`, `to-docs`, `domain-modeling` | [writer.md](writer.md) |
 | Designer | `prototype` | [designer.md](designer.md) |
-| Chief | `chief-of-staff`, `merge-gate`, `autopilot`, `retro`, `triage`, `grill-with-docs`, `research`, `to-spec` | [chief.md](chief.md) |
+| Chief | `chief-of-staff`, `merge-gate`, `autopilot`, `retro`, `journal`, `triage`, `grill-with-docs`, `research`, `to-spec` | [chief.md](chief.md) |
 | Implementer | `implement`, `tdd`, `diagnosing-bugs`, `pr`, `verify-app` | [implementer.md](implementer.md) |
 | Reviewer | `code-review` | [reviewer.md](reviewer.md) |
-| Documenter | `to-docs`, `domain-modeling` | [documenter.md](documenter.md) |
 
 ## Models
 
-Each agent has a main model and a fallback from the other provider, which Tucano switches to when the main one fails or hits its limit. The Reviewer runs on the opposite provider from the Implementer, so the review brings a different view.
+Each agent has a main model and a fallback from the other provider, which Tucano switches to when the main one fails or hits its limit. The Reviewer runs on the opposite provider from the Implementer, so the review brings a different view. Reviewers also review the Writer's docs PRs: the Chief hands each one to whichever reviewer is free.
 
 | Agent | Main | Fallback |
 |---|---|---|
-| Journal | Claude · Haiku 5.5 · high | Codex · gpt-5.6-luna · high |
 | Writer | Claude · Sonnet 5.5 · high | Codex · gpt-5.6-terra · high |
 | Designer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Chief | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Implementer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Reviewer | Codex · gpt-5.6-sol · medium | Claude · Opus 5.5 · medium |
-| Documenter | Claude · Sonnet 5.5 · medium | Codex · gpt-5.6-terra · medium |
 
 Start every effort at the level above and raise it only with evidence from `retro`. Set each agent's monthly limit and per-reply cap after the first week of use.
 

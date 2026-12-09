@@ -10,7 +10,10 @@
 #
 # The rules come from docs/agents/merge-gate.md (written by setup-skills),
 # from the code blocks with these names: checks, sensitive-paths,
-# auto-merge-risk, marker and, optionally, merge-method and command-mode-risk.
+# auto-merge-risk, marker and, optionally, merge-method, command-mode-risk and
+# the docs pair, docs-spec-labels and docs-paths: a PR that closes exactly one
+# issue carrying every docs-spec-label (a spec waiting for docs) and touches only
+# docs-paths needs no risk label; everything else still holds.
 # While the command-mode window, turned on by the human with command-mode.sh,
 # is open (and the command-mode-risk block exists), a risk in command-mode-risk
 # lands without a human and sensitive paths no longer block, except the gate's
@@ -55,6 +58,8 @@ mapfile -t required_checks < <(block checks)
 mapfile -t sensitive_paths < <(block sensitive-paths)
 mapfile -t auto_risk < <(block auto-merge-risk)
 mapfile -t command_risk < <(block command-mode-risk)
+mapfile -t docs_labels < <(block docs-spec-labels)
+mapfile -t docs_paths < <(block docs-paths)
 # The gate's rules and the CI never land without a human: always locked, and
 # the block can only add to them, never take them away.
 locked_paths=('^docs/agents/' '^\.github/')
@@ -122,6 +127,17 @@ else
 
   [[ "$ticket_state" == "OPEN" ]] || refuse "ticket #$ticket is not open ($ticket_state)"
   allowed=0
+  # A spec waiting for docs: every docs-spec-label on it, and the docs pair
+  # configured. Then no risk label is needed, but every file must be a docs path
+  # (checked with the files below).
+  docs_spec=""
+  if ((${#docs_labels[@]} > 0 && ${#docs_paths[@]} > 0)); then
+    docs_spec=1
+    for label in "${docs_labels[@]}"; do
+      [[ ",$ticket_labels," == *",$label,"* ]] || docs_spec=""
+    done
+    [[ -n "$docs_spec" ]] && allowed=1
+  fi
   for label in "${auto_risk[@]}"; do
     [[ ",$ticket_labels," == *",$label,"* ]] && allowed=1
   done
@@ -194,6 +210,16 @@ while IFS=$'\t' read -r file_status file previous; do
       break
     done
   done
+  if [[ -n "${docs_spec:-}" ]]; then
+    for path in "$file" "$previous"; do
+      [[ -n "$path" ]] || continue
+      in_docs=0
+      for pattern in "${docs_paths[@]}"; do
+        [[ "$path" =~ $pattern ]] && in_docs=1 && break
+      done
+      ((in_docs)) || refuse "docs PR for spec #$ticket touches a path outside docs-paths: $path"
+    done
+  fi
   if [[ "$file_status" == "removed" && "$file" =~ (_test\.|\.test\.|\.spec\.|/tests?/) ]]; then
     refuse "removes a test: $file"
   fi
@@ -329,6 +355,9 @@ if ((${#released[@]} > 0)); then
 fi
 if [[ -n "$carried_line" ]]; then
   echo "$carried_line"
+fi
+if [[ -n "${docs_spec:-}" ]]; then
+  echo "DOCS: closes spec #$ticket, waiting for docs; only docs paths, no risk label needed"
 fi
 echo "CLEARED: PR $pr at $head"
 echo "MERGE WITH: gh pr merge $pr --$method --match-head-commit $head"

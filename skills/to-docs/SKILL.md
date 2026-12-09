@@ -12,6 +12,7 @@ Read the configuration in `docs/agents/`: `issue-tracker.md`, `labels.md`, `doma
 Two modes:
 
 - **Spec done:** you got a spec with the `to-docs` role. Follow steps 1 to 4.
+- **Fix:** your docs PR came back with a Reviewer verdict asking for changes. Go to "Fix mode".
 - **Migrate:** you got a rules document in another format (e.g. a `spec.md`). Go to "Migrate mode".
 
 ## Format of a feature file
@@ -65,10 +66,18 @@ Two modes:
 
 ## 4. Open the PR
 
-1. Push the branch and open the PR against the main branch: title "docs: rules from spec #<n>", body listing the rules created, changed and removed per file, plus a "Divergences" section if any.
-2. Comment the PR link on the spec.
+1. Push the branch and open the PR against the main branch: title "docs: rules from spec #<n>", body starting with `Closes #<spec>` on its own line, then the rules created, changed and removed per file, plus a "Divergences" section if any. The merge of this PR closes the spec: it is the spec's last step.
+2. **With divergences, open the PR as a draft.** A divergence is the human's decision, and a draft never lands on its own. Say in the PR what they need to decide; mark it ready only after they decide and the docs follow the decision.
+3. Comment the PR link on the spec.
 
-**Don't close the spec and don't merge:** both belong to the human.
+**Don't merge and don't close the spec by hand:** the merge belongs to whoever merges (the human, or the repo's merge gate when it accepts docs PRs), and it closes the spec.
+
+## Fix mode
+
+1. Read the latest verdict on the PR and its findings. Fix those, and only those, on the same branch; if you disagree with a finding, reply on the PR with the reason instead.
+2. Check again as in step 3, push, and comment on the PR what changed, one line per finding.
+
+End in `docs updated PR #<PR>`.
 
 ## Migrate mode
 
@@ -77,7 +86,7 @@ Two modes:
 3. Check each rule against the code: does it still hold? A rule the code doesn't follow goes to the PR's "Divergences" section, not into the rules.
 4. Write the files in the format above. "History" starts with one line: today's date and "rules migrated from `<document>` (<sections>)".
 5. In `docs/agents/domain.md`, replace the note pointing to the old document as the current source with `docs/features/`.
-6. Open the PR on branch `docs/migrate-<document>`, with the table "old document section → feature file" and the divergences. Don't delete the old document: say in the PR that deleting it is the human's call.
+6. Open the PR on branch `docs/migrate-<document>`, with the table "old document section → feature file" and the divergences, closing nothing. Don't delete the old document: say in the PR that deleting it is the human's call.
 
 ## Output
 
@@ -85,9 +94,10 @@ The last line of the reply is **exactly one** of these results:
 
 | Result | What the tracker holds |
 |---|---|
-| `docs ready PR #<PR>` | a docs PR; its link commented on the spec |
-| `docs ready PR #<PR>; divergences` | the same, with a "Divergences" section asking for the human's decision |
+| `docs ready PR #<PR>` | a docs PR closing the spec; its link commented on the spec |
+| `docs ready PR #<PR>; divergences` | the same, as a draft, with a "Divergences" section asking for the human's decision |
+| `docs updated PR #<PR>` | the verdict's findings fixed on the PR, with a comment |
 | `migration ready PR #<PR>` | a PR with the initial `docs/features/*.md` |
 | `nothing to document #<spec>: <reason>` | a comment on the spec; e.g. the spec changed no rule |
 
-This skill doesn't close the spec, doesn't merge and doesn't call anyone: the next step belongs to whoever invoked it.
+This skill doesn't merge, doesn't close the spec by hand and doesn't call anyone: the next step belongs to whoever invoked it.
