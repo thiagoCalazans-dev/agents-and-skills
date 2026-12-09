@@ -36,6 +36,10 @@ The agent needs to know when it's done. Every agent brief must have concrete, te
 
 State what is out of scope. This prevents the agent from gold-plating or making assumptions about adjacent features.
 
+### Docs to update
+
+A ticket that goes straight to `ready-for-agent`, without a spec, has no `to-docs` step at the end: its docs ship in the same PR as its code. So say which feature rules change, in plain language, or "none". Read the rules of the feature touched (the repo's `docs/features/`, or wherever `docs/agents/domain.md` points) before deciding: a bug that brings the code back to a documented rule changes nothing; a new field, limit, permission or message does.
+
 ## Template
 
 ```markdown
@@ -65,6 +69,9 @@ Be specific about edge cases and error conditions.
 **Out of scope:**
 - Thing that should NOT be changed or addressed in this issue
 - Adjacent feature that might seem related but is separate
+
+**Docs to update:**
+- The feature rules this change creates, changes or removes, by feature and rule (e.g. "support: rule 7 changes from X to Y; new rule: Z"), or "none" (a bug that restores the documented behaviour changes no rule)
 ```
 
 ## Examples

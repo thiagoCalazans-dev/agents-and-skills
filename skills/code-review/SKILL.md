@@ -52,6 +52,8 @@ Baseline (Fowler, _Refactoring_, ch. 3). Each reads what it is → how to fix:
 - **Middle Man**: a class or function that mostly delegates. → call the real target directly.
 - **Refused Bequest**: a subclass ignoring most of what it inherits. → replace inheritance with composition.
 
+**Docs of a ticket without a spec (Spec axis):** when the PR's ticket has no parent spec and the change creates, changes or removes a behaviour the feature rules describe, the PR must update those rules in the same diff, matching what the code now does. A rule change missing from the docs, or a doc rule the code doesn't follow, is a Spec finding. A ticket with a parent spec leaves the docs to the spec's `to-docs` step: don't ask for them.
+
 **Changed tests (a finding, never a smell):** every existing test whose assertions, expected values or skip/only status changed in the diff, or that was deleted, must be justified by a behaviour the ticket or spec explicitly changes, and listed in the PR's "Changed tests" section. A changed test without both is a Spec finding that sends the PR back.
 
 ## 3. Review at the depth of the risk
