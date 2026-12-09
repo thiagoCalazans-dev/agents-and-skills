@@ -25,8 +25,9 @@ flowchart LR
   implementer -->|"PR approved"| chief
   chief -->|"merge-gate"| merged(["merged"])
   chief -->|"last ticket of a spec"| writer
-  writer -->|"docs PR (closes the spec)"| chief
-  chief -->|"review"| reviewer
+  writer -->|"docs PR"| docsreviewer["its docs Reviewer"]
+  docsreviewer -->|"verdict"| writer
+  writer -->|"docs PR approved"| chief
 ```
 
 ## Cards
@@ -37,11 +38,11 @@ flowchart LR
 | Designer | `prototype` | [designer.md](designer.md) |
 | Chief | `chief-of-staff`, `merge-gate`, `autopilot`, `retro`, `journal`, `triage`, `grill-with-docs`, `research`, `to-spec` | [chief.md](chief.md) |
 | Implementer | `implement`, `tdd`, `diagnosing-bugs`, `pr`, `verify-app` | [implementer.md](implementer.md) |
-| Reviewer | `code-review` | [reviewer.md](reviewer.md) |
+| Reviewer (one per implementer, one for the Writer's docs) | `code-review` | [reviewer.md](reviewer.md) |
 
 ## Models
 
-Each agent has a main model and a fallback from the other provider, which Tucano switches to when the main one fails or hits its limit. The Reviewer runs on the opposite provider from the Implementer, so the review brings a different view. Reviewers also review the Writer's docs PRs: the Chief hands each one to whichever reviewer is free.
+Each agent has a main model and a fallback from the other provider, which Tucano switches to when the main one fails or hits its limit. The Reviewer runs on the opposite provider from the Implementer, so the review brings a different view. The Writer has its own docs reviewer, on another provider than the Writer's; it can run on a cheaper model than the code reviewers.
 
 | Agent | Main | Fallback |
 |---|---|---|

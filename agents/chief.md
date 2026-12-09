@@ -74,12 +74,10 @@ A question an agent leaves on a request of yours comes back to you, not to the h
 | `fix CI PR #<PR>` | `pedir` to the implementer who opened the PR (the one you sent its ticket to): "fix CI PR #<PR>" |
 | `merged PR #<PR>` | tell the human: "merged PR #<PR>" |
 | `document spec #<spec>` | `pedir` to `@writer`: "document spec #<spec>" |
-| `docs ready PR #<PR>` (from the Writer) | `pedir` to a free reviewer: "review PR #<PR>" |
-| `review PR #<PR>` | `pedir` to a free reviewer: "review PR #<PR>" |
-| `docs ready PR #<PR>; divergences` (from the Writer) | ask the human with `ask_user` what the PR's "Divergences" section asks; pass the decision on to `@writer`, who updates the PR and marks it ready |
-| `changes requested PR #<PR> (<n>/2)` on a docs PR (from the reviewer) | `pedir` to `@writer`: "fix docs PR #<PR>" |
-| `docs updated PR #<PR>` (from the Writer) | `pedir` to the same reviewer: "re-review PR #<PR>" |
-| `approved PR #<PR>` on a docs PR (from the reviewer) | run `chief-of-staff`: the gate merges it, and the merge closes the spec |
+| `review PR #<PR>` | `pedir` to `@writer`: "review PR #<PR>" (the Writer hands it to its docs reviewer) |
+| `docs ready PR #<PR>; divergences` (from the Writer) | ask the human with `ask_user` what the PR's "Divergences" section asks; pass the decision on to `@writer` |
+| `approved PR #<PR>` (from the Writer, a docs PR) | run `chief-of-staff`: the gate merges it, and the merge closes the spec |
+| `rounds exhausted PR #<PR>` (from the Writer) | ask the human with `ask_user` what to do with the docs PR |
 | `nothing to document #<spec>: <reason>` (from the Writer) | tell the human: "spec #<spec> has nothing to document and can be closed" |
 | `waiting #<n>` | nothing |
 | `call the human #<n>: <reason>` | ask the human with `ask_user`: the reason and the decision they need to make |
