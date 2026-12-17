@@ -36,6 +36,7 @@ flowchart LR
 |---|---|---|
 | Writer | `to-tickets`, `to-docs`, `domain-modeling` | [writer.md](writer.md) |
 | Designer | `prototype` | [designer.md](designer.md) |
+| Teacher (outside the pipeline) | `teach`, `research` | [teacher.md](teacher.md) |
 | Chief | `chief-of-staff`, `merge-gate`, `autopilot`, `retro`, `journal`, `triage`, `grill-with-docs`, `research`, `to-spec` | [chief.md](chief.md) |
 | Implementer | `implement`, `tdd`, `diagnosing-bugs`, `pr`, `verify-app` | [implementer.md](implementer.md) |
 | Reviewer (one per implementer, one for the Writer's docs) | `code-review` | [reviewer.md](reviewer.md) |
@@ -48,6 +49,7 @@ Each agent has a main model and a fallback from the other provider, which Tucano
 |---|---|---|
 | Writer | Claude · Sonnet 5.5 · high | Codex · gpt-5.6-terra · high |
 | Designer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
+| Teacher | Claude · Sonnet 5.5 · high | Codex · gpt-5.6-terra · high |
 | Chief | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Implementer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Reviewer | Codex · gpt-5.6-sol · medium | Claude · Opus 5.5 · medium |

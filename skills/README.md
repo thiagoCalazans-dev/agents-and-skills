@@ -16,6 +16,12 @@ Run [`setup-skills`](setup-skills/SKILL.md) once per project before the others.
 | [to-tickets](to-tickets/SKILL.md) | breaks a spec into tickets with risk and reading pointers | adapted from Matt Pocock |
 | [prototype](prototype/SKILL.md) | prototypes a ticket's screen for approval, or a piece of logic | adapted from Matt Pocock |
 
+## Learning
+
+| Skill | What it does | Origin |
+|---|---|---|
+| [teach](teach/SKILL.md) | teaches a topic over several sessions, with a mission, lessons, references and learning records | adapted from Matt Pocock |
+
 ## Pipeline
 
 | Skill | What it does | Origin |
@@ -40,4 +46,4 @@ Run [`setup-skills`](setup-skills/SKILL.md) once per project before the others.
 | [handoff](handoff/SKILL.md) | hands a long session over to a fresh one | Matt Pocock |
 | [writing-for-agents](writing-for-agents/SKILL.md) | guide for writing skills and `AGENTS.md` | Matt Pocock |
 
-"Matt Pocock" means taken from [mattpocock/skills@4ae2317](https://github.com/mattpocock/skills/tree/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d). Those are unchanged. "Adapted" ones say what changed in their own text; `triage` points at `setup-skills` instead of `setup-matt-pocock-skills` and its agent brief says which feature rules change ("Docs to update"); `grilling`, `grill-with-docs` and `research` were adapted to work in any harness (a structured question tool, no sub-agents) and to keep the interview on the tracker.
+"Matt Pocock" means taken from [mattpocock/skills@4ae2317](https://github.com/mattpocock/skills/tree/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d). Those are unchanged. "Adapted" ones say what changed in their own text; `triage` points at `setup-skills` instead of `setup-matt-pocock-skills` and its agent brief says which feature rules change ("Docs to update"); `teach` asks through the structured question tool, with quick retrieval checks, and is pinned to [mattpocock/skills@61703f8](https://github.com/mattpocock/skills/tree/61703f8f71d668e40369940cc95e0d758d02e67b/skills/productivity/teach); `grilling`, `grill-with-docs` and `research` were adapted to work in any harness (a structured question tool, no sub-agents) and to keep the interview on the tracker.
