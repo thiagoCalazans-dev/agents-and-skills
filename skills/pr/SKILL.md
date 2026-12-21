@@ -21,6 +21,11 @@ Use this template for writing the PR body:
 - **Before:** <screenshot/output/failing test run>
   **After:** <screenshot/output/passing test run>
 
+## Acceptance criteria
+
+- [x] <criterion, as in the ticket> — <evidence: test, command, screenshot>
+- [ ] <criterion> — not verifiable: <reason>
+
 ## Merge Danger
 
 **Door:** <one-way or two-way>
@@ -162,6 +167,14 @@ Concrete evidence that the change works. Show a before and after.
 Screenshots are S-tier - when the environment is set up for it and the change is visual.
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
+
+### Acceptance criteria
+
+Every criterion of the ticket, in its words, one box each. Tick it and name its evidence; a criterion you couldn't prove stays unticked with `not verifiable: <reason>`.
+
+### Checking the body
+
+The **evidence check** is `scripts/check-pr-evidence.sh` in this skill's folder (`~/.claude/skills/pr/` or `~/.codex/skills/pr/`; call it by the full path). It fails when Evidence lacks a filled-in Before and After, or a box is unticked without `not verifiable:`. Write the body to a file and run `<script> --body-file <file>` before opening the PR, and `<script> <PR>` after editing it; fix the body until it prints `EVIDENCE OK`. The repo's CI may run the same check.
 
 ### Merge Danger
 
