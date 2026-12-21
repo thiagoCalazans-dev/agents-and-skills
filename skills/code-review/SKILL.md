@@ -10,13 +10,13 @@ Two-axis review:
 
 The axes stay separate because one can pass while the other fails: spotless code that does the wrong thing, or code that does what was asked but breaks the conventions. Reviewing both together lets one hide the other.
 
-Read the configuration in `docs/agents/` if it exists: `issue-tracker.md`, `labels.md`, `domain.md` and `merge-gate.md`.
+Read the configuration in `docs/agents/` if it exists: `issue-tracker.md`, `labels.md`, `domain.md`, `commands.md` and `merge-gate.md`.
 
 ## 1. Pin the target
 
-- **PR:** the PR is the target. Note its head commit (`headRefOid`), whether it is a draft (`isDraft`); the fixed point is the PR's base. Check whether one of your verdicts is already there, the comment carrying the marker from `merge-gate.md`:
-  - **Draft:** a **preliminary review**. The app evidence is still being produced, so the code is read now and the verdict waits for the evidence. The diff is `git diff <base>...<head>`. Skip Spec finding (d) and post as in step 5, "Preliminary review".
-  - **First review:** the diff is `git diff <base>...<head>`. With a preliminary review already on the PR, the code part reads only `git diff <its commit>..<head>` and checks its findings were resolved; the evidence is read in full.
+- **PR:** the PR is the target. Note its head commit (`headRefOid`) and whether it is a draft (`isDraft`); the fixed point is the PR's base. Check whether one of your verdicts is already there, the comment carrying the marker from `merge-gate.md`:
+  - **Draft:** a **preliminary review**. The app evidence is still being produced, so the code is read now and the verdict waits for the evidence. The diff is `git diff <base>...<head>`. Skip Spec finding (d), split the findings into **blocking** (what would make the verdict `request-changes`, step 4) and **suggestions**, and post as in step 5, "Preliminary review".
+  - **First review:** the diff is `git diff <base>...<head>`. With a preliminary review already on the PR, the code part reads only `git diff <its commit>..<head>` and checks its findings were resolved; the evidence is read in full. Every preliminary finding still open, suggestions included, goes into this verdict, so the merge gate sees it.
   - **Re-review:** the diff is only the new part, `git diff <commit of the last verdict>..<head>`. The round is the number of earlier `request-changes` verdicts plus one.
 - **No PR:** the fixed point is whatever the user said (SHA, branch, tag, `main`, `HEAD~5`…). If they didn't say, ask. The diff is `git diff <fixed point>...HEAD`.
 
@@ -109,6 +109,7 @@ Round: <n>/2
 ```
 Preliminary review
 Commit: <reviewed head sha>
+Blocking: <n>
 
 ## Standards
 ...
@@ -124,7 +125,7 @@ The last line of the reply is **exactly one** of these results:
 
 | Result | What the PR holds |
 |---|---|
-| `draft reviewed PR #<PR>: <n> findings` | a "Preliminary review" comment; no verdict |
+| `draft reviewed PR #<PR>: <n> blocking` | a "Preliminary review" comment, blocking findings and suggestions apart; no verdict |
 | `approved PR #<PR>` | verdict `approve` on the latest commit |
 | `changes requested PR #<PR> (<n>/2)` | verdict `request-changes` |
 | `rounds exhausted PR #<PR>` | a third round would still send it back: `request-changes` with "Round: 3/2", asking for a human |

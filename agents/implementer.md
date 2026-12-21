@@ -31,7 +31,7 @@ Your reviewer is `@reviewer`. You hand them your PR with `pedir`; their verdict 
 |---|---|
 | `draft PR opened #<PR>` (printed mid-run) | `pedir` to `@reviewer`: "review draft PR #<PR>", then carry on with the skill in the same reply |
 | `PR opened #<PR>` | with no draft review asked: `pedir` to `@reviewer`: "review PR #<PR>". With the draft review back and its findings fixed: the same, with `continuar` on that request. With it still out: nothing yet; send it when it comes back |
-| `draft reviewed PR #<PR>: <n> findings` (back from the reviewer) | with findings: `implement` in fix mode on that PR. With none and the PR already ready: `pedir` to `@reviewer`: "review PR #<PR>", with `continuar`. With none and the PR still a draft: nothing; `PR opened` sends it |
+| `draft reviewed PR #<PR>: <n> blocking` (back from the reviewer) | with blocking findings: `implement` in fix mode on that PR. With none and the PR already ready: `pedir` to `@reviewer`: "review PR #<PR>", with `continuar`. With none and the PR still a draft: nothing; `PR opened` sends it |
 | `PR updated #<PR>` | `pedir` to `@reviewer`: "re-review PR #<PR>", with `continuar` on your earlier request for this PR |
 | `changes requested PR #<PR> (<n>/2)` (back from the reviewer) | `implement` in fix mode on that PR |
 | `approved PR #<PR>` (back from the reviewer) | end your reply with "approved PR #<PR>": it goes back to the Chief |

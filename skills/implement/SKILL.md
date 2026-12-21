@@ -12,7 +12,7 @@ First, read the configuration in `docs/agents/`: `issue-tracker.md`, `labels.md`
 Two modes:
 
 - **New**: you got a ticket number. Follow steps 1 to 6.
-- **Fix**: you got the number of a PR whose verdict is `request-changes`, or whose preliminary review (on the draft) left findings. Go to "Fix mode".
+- **Fix**: you got the number of a PR whose verdict is `request-changes`, or whose preliminary review (on the draft) left blocking findings. Go to "Fix mode".
 
 ## 1. Prepare
 
@@ -59,14 +59,14 @@ Done when you can say, for every acceptance criterion, where in the code it will
 1. Run the lint, tests and other checks `commands.md` lists for before the PR (all of them, if it doesn't say which). Everything must pass, without disabling rules or skipping tests. When filtering output, start the command with `set -o pipefail`. The full suite `commands.md` leaves to CI runs there; a red CI comes back to you in CI fix mode.
 2. Walk every acceptance criterion and record its evidence: the test, the command and its output.
 
-Done when the checks pass and every criterion has its test evidence. The app evidence comes in step 5.
+Done when the checks pass and every criterion has its test evidence, or is listed as "not verifiable" with the reason. The app evidence comes in step 5.
 
 ## 5. Draft and evidence
 
 **Evidence is needed** when the ticket has UI or the risk is `risk:medium` or `risk:high`, and the evidence level in `commands.md` isn't `none`. Otherwise skip this step: step 6 opens the PR ready for review.
 
 1. **Draft:** push the branch (`git push -u origin <branch>`) and open the PR as a draft (`--draft`) against the main branch, with the ticket's title and a body starting with `Closes #<ticket>` and saying the app evidence is on its way. Print the line `draft PR opened #<PR>` and carry on in the same run: the review can read the code while the app is verified. That line is a signal, not this skill's result.
-2. **Evidence:** use the `verify-app` skill. On `failed`, fix, run step 4 again, push and verify again; a flow you can't get to pass goes into the PR as "not verified". On `nothing to verify`, the PR body says so, with the reason.
+2. **Evidence:** use the `verify-app` skill. On `failed`, fix, run step 4 again, push and verify again; a flow you can't get to pass goes into the PR as "not verified". On `nothing to verify`, the PR body says so, with the reason. On `environment did not start` or `blocked`, comment the reason on the draft and end in `blocked #<PR>: <reason>`, leaving the draft open: without evidence for the head, every final review would send it back.
 
 Done when every criterion has evidence, or is listed as "not verifiable" with the reason, and the draft holds every commit verified.
 
@@ -88,7 +88,7 @@ End in `PR opened #<PR>`.
 
 ## Fix mode
 
-1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`, or, before any verdict, its latest comment starting with `Preliminary review`. Check a verdict is `request-changes` and covers the latest commit; a preliminary review needs neither (the code may have moved on since). If it doesn't hold, end in `blocked`.
+1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`, or, before any verdict, its latest comment starting with `Preliminary review`. Check a verdict is `request-changes` and covers the latest commit; a preliminary review needs neither (the code may have moved on since), and only its blocking findings are fixed here; its suggestions wait for the final verdict. If it doesn't hold, end in `blocked`.
 2. Check out the PR branch and update it. If the main branch has moved on, bring it in with `git merge origin/<main branch>`.
 3. Fix the verdict's (or the preliminary review's) findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
 4. Validate as in step 4 and push the commits. When step 5 applies, verify the app again and publish the evidence for the new head, as in step 6.
