@@ -163,6 +163,10 @@ Screenshots are S-tier - when the environment is set up for it and the change is
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
+### Areas read
+
+When the repo has `docs/agents/areas.md`, the body carries an `Areas read: <target>, ...` line naming each skill or doc you read for the areas the PR changes. The `implement` skill's `areas.sh --body-file <file>` checks it, and the repo's CI may too.
+
 ### Merge Danger
 
 Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.

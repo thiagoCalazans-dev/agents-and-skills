@@ -29,7 +29,7 @@ In the project, run the `setup-skills` skill once. It explores the repo, asks on
 | `design.md` | the design system and the prototype convention |
 | `commands.md` | main branch, dev, tests, lint, evidence level, ports |
 | `merge-gate.md` | required checks, sensitive paths, risk rule |
-| `areas.md` | what to read before changing each area: a path regex → a skill or a doc, loaded by `implement` before it writes code |
+| `areas.md` | what to read before changing each area: a path regex → a skill or a doc, loaded by `implement` before it writes code; the PR body declares them on an `Areas read:` line, which an optional CI job checks |
 
 It also points `AGENTS.md` at those files, and creates `CLAUDE.md` with a single `@AGENTS.md` line.
 

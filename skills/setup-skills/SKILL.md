@@ -67,6 +67,8 @@ Always ask how to sign in and set up test data without real data. Tell the user 
 
 **H. Areas.** Propose one rule per area rule found in exploration: the path regex and the skill or doc to read first. Lead with the list; the user adds, drops or edits rules. With none found and none given, write the file with an empty `areas` block.
 
+With rules, offer the **Areas read** job, recommended on GitHub with CI: it fails a PR that changes a path of an area when the body has no `Areas read:` line naming that area's skill or doc. On a yes, copy the `implement` skill's `scripts/areas.sh` to `.github/scripts/areas.sh`, write `.github/workflows/areas-read.yml` from [areas-read.yml](areas-read.yml), and add `Areas read` to the `checks` block. Re-running this skill refreshes the copy. A draft and a `to-docs` PR pass the job without the check, inside its step (the merge gate refuses a skipped job); it runs again when the PR leaves draft or its body is edited.
+
 ## 3. Confirm and edit
 
 Show a draft of the `## Agent skills` block and of every `docs/agents/` file. Let the user edit before writing.

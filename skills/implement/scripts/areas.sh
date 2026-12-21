@@ -2,14 +2,17 @@
 # Lists what to read before changing each area the work touches, from the
 # `areas` block of docs/agents/areas.md (regex -> skill:<name> or a file path).
 #
-# Usage: areas.sh [--body-file <file|->] [--paths <path>...]
+# Usage: areas.sh [--base <ref>] [--body-file <file|->] [--paths <path>...]
 #   no --paths: the branch's diff against origin/<main branch> (main-branch
 #   block of docs/agents/commands.md), plus uncommitted and untracked files.
+#   --base: diff against this ref instead (CI: origin/<the PR's base branch>).
 #   --paths: these paths instead (before any code exists).
-#   --body-file: also fail when a target isn't named in that text (a PR body).
+#   --body-file: also fail when a target isn't declared in that text (a PR
+#   body) on an "Areas read:" line: "Areas read: docs/x.md, skill:y". A skill
+#   may be named without its "skill:" prefix.
 # A renamed file counts by its new path only.
 # Prints one line per target: "READ: <target> (<first file>[, +<n> more])".
-# Exit: 0 done, 1 a target missing from the body, 2 usage or lookup error.
+# Exit: 0 done, 1 a target not declared in the body, 2 usage or lookup error.
 set -uo pipefail
 
 fail() {
@@ -17,12 +20,17 @@ fail() {
   exit 2
 }
 
-body_file="" paths=() explicit=0
+body_file="" base_ref="" paths=() explicit=0
 while (($# > 0)); do
   case "$1" in
     --body-file)
       (($# >= 2)) || fail "--body-file needs a file or -"
       body_file=$2
+      shift 2
+      ;;
+    --base)
+      (($# >= 2)) || fail "--base needs a ref"
+      base_ref=$2
       shift 2
       ;;
     --paths)
@@ -31,7 +39,7 @@ while (($# > 0)); do
       while (($# > 0)) && [[ "$1" != --* ]]; do paths+=("$1"); shift; done
       ((${#paths[@]} > 0)) || fail "--paths needs at least one path"
       ;;
-    *) fail "usage: areas.sh [--body-file <file|->] [--paths <path>...]" ;;
+    *) fail "usage: areas.sh [--base <ref>] [--body-file <file|->] [--paths <path>...]" ;;
   esac
 done
 
@@ -61,9 +69,12 @@ while IFS= read -r rule; do
 done < <(block areas "$config")
 
 if ((explicit == 0)); then
-  main=$(block main-branch "$root/docs/agents/commands.md" 2>/dev/null | head -1)
-  [[ -n "$main" ]] || fail "no main-branch block in docs/agents/commands.md"
-  base=$(git -C "$root" merge-base "origin/$main" HEAD) || fail "no merge base with origin/$main"
+  if [[ -z "$base_ref" ]]; then
+    main=$(block main-branch "$root/docs/agents/commands.md" 2>/dev/null | head -1)
+    [[ -n "$main" ]] || fail "no main-branch block in docs/agents/commands.md"
+    base_ref="origin/$main"
+  fi
+  base=$(git -C "$root" merge-base "$base_ref" HEAD) || fail "no merge base with $base_ref"
   mapfile -t paths < <(
     {
       git -C "$root" diff --name-only "$base"
@@ -106,13 +117,16 @@ else
   [[ -r "$body_file" ]] || fail "no such file: $body_file"
   body=$(cat -- "$body_file")
 fi
+# The declaration: the text after each "Areas read:" label, bold or not.
+declared=$(sed -nE 's/^[[:space:]]*([-*][[:space:]]+)?(\*\*)?[Aa]reas [Rr]ead:(\*\*)?//p' <<<"$body")
 missing=()
 for t in "${order[@]}"; do
   name=${t#skill:}
-  grep -qwF -- "$name" <<<"$body" || missing+=("$t")
+  grep -qwF -- "$name" <<<"$declared" || missing+=("$t")
 done
 if ((${#missing[@]} > 0)); then
-  echo "NOT IN THE BODY:"
+  echo "NOT DECLARED (add to the body: \"Areas read: <target>, ...\"):"
   printf -- '- %s\n' "${missing[@]}"
   exit 1
 fi
+echo "AREAS DECLARED"

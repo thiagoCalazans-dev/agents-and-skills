@@ -1,0 +1,33 @@
+# Seed for .github/workflows/areas-read.yml, written by setup-skills.
+# Fails the PR when it changes a path listed in docs/agents/areas.md and its
+# body has no "Areas read:" line naming that area's skill or doc. The script is
+# a copy of the `implement` skill's areas.sh, kept in .github/scripts/ so CI
+# needs nothing outside the repo; re-run setup-skills to update it. Docs PRs
+# from to-docs ("docs: rules from spec #<n>", matched by that title only) and
+# drafts pass without the check, inside the step (the merge gate refuses a
+# skipped job). The job runs again when the PR leaves draft or its body is
+# edited.
+name: Areas read
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  areas-read:
+    name: Areas read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the PR body
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          TITLE: ${{ github.event.pull_request.title }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [[ "$DRAFT" == true ]]; then echo "draft: checked when it is ready for review"; exit 0; fi
+          if [[ "$TITLE" == "docs: rules from spec"* ]]; then echo "to-docs PR: its own template"; exit 0; fi
+          printf '%s\n' "$BODY" | bash .github/scripts/areas.sh --base "origin/$BASE" --body-file -

@@ -77,23 +77,39 @@ check "more files of one target are counted" 0 "READ: docs/migrations.md (db/mig
 check "--paths matches before any code exists" 0 "READ: skill:design-system (web/ui/new.tsx)" "$script" --paths web/ui/new.tsx src/x.go
 refute "--paths ignores the diff" "docs/migrations.md" "$script" --paths web/ui/new.tsx
 
-printf 'Read: docs/migrations.md and the design-system skill.\n' >"$tmp/body.md"
-check "a body naming every target passes" 0 "READ: docs/migrations.md" "$script" --body-file "$tmp/body.md"
-printf 'Read: docs/migrations.md.\n' >"$tmp/body.md"
-check "a body missing a target fails" 1 "NOT IN THE BODY:
+printf 'Areas read: docs/migrations.md, skill:design-system\n' >"$tmp/body.md"
+check "a body declaring every target passes" 0 "AREAS DECLARED" "$script" --body-file "$tmp/body.md"
+printf -- '- **Areas read:** docs/migrations.md, design-system\n' >"$tmp/body.md"
+check "a bold, bulleted label and a skill without its prefix pass" 0 "AREAS DECLARED" "$script" --body-file "$tmp/body.md"
+printf 'Areas read: docs/migrations.md\n' >"$tmp/body.md"
+check "a body missing a target fails" 1 "NOT DECLARED (add to the body: \"Areas read: <target>, ...\"):
 - skill:design-system" "$script" --body-file "$tmp/body.md"
+printf 'Changed docs/migrations.md and the design-system skill.\n' >"$tmp/body.md"
+check "naming the targets outside an 'Areas read:' line fails" 1 "- docs/migrations.md
+- skill:design-system" "$script" --body-file "$tmp/body.md"
+printf '## Summary\n\nx\n\nAreas read: docs/migrations.md\nAreas read: skill:design-system\n' >"$tmp/body.md"
+check "several 'Areas read:' lines add up" 0 "AREAS DECLARED" "$script" --body-file "$tmp/body.md"
 areas <<'RULES'
 ^api/ -> skill:api
 RULES
-check "a target inside another word is not named" 1 "NOT IN THE BODY:
-- skill:api" "$script" --paths api/x.go --body-file <(printf 'We tapped the rapid path.\n')
-check "a target as a whole word is named" 0 "READ: skill:api" "$script" --paths api/x.go --body-file <(printf 'Read the api skill.\n')
+check "a target inside another word is not declared" 1 "NOT DECLARED (add to the body: \"Areas read: <target>, ...\"):
+- skill:api" "$script" --paths api/x.go --body-file <(printf 'Areas read: the rapid path.\n')
+check "a target as a whole word is declared" 0 "AREAS DECLARED" "$script" --paths api/x.go --body-file <(printf 'Areas read: api\n')
+check "no matched area passes without a declaration" 0 "no area matched" "$script" --paths src/x.go --body-file <(printf 'nothing\n')
 check "--paths without a path is a usage error" 2 "needs at least one path" "$script" --paths
 areas <<'RULES'
 ^db/migrations/ -> docs/migrations.md
 ^web/ui/ -> skill:design-system
 \.sql$ -> docs/migrations.md
 RULES
+git -C "$repo" switch -q -c release main
+echo r >"$repo/release.txt"
+git -C "$repo" add -A && git -C "$repo" commit -qm release && git -C "$repo" push -q origin release
+git -C "$repo" switch -q work
+rm "$repo/docs/agents/commands.md"; check "--base diffs against that ref, without the main-branch block" 0 "READ: skill:design-system (web/ui/button.tsx)" "$script" --base origin/release
+git -C "$repo" checkout -q -- docs/agents/commands.md
+check "an unknown --base is an error" 2 "no merge base with origin/nope" "$script" --base origin/nope
+check "--base without a ref is a usage error" 2 "--base needs a ref" "$script" --base
 check "the body can come from stdin" 1 "skill:design-system" sh -c "printf 'nothing' | \"$script\" --body-file -"
 
 rm "$repo/docs/agents/areas.md"
