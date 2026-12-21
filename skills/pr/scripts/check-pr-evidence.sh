@@ -35,7 +35,7 @@ esac
 # Lines of a level-2 section, by heading (case-insensitive), outside code fences.
 section() {
   awk -v want="$1" '
-    /^[[:space:]]*```/ { fence = !fence; if (inside) print; next }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; if (inside) print; next }
     !fence && /^## / {
       title = tolower(substr($0, 4)); sub(/[[:space:]]+$/, "", title)
       inside = (title == tolower(want)); next
@@ -67,7 +67,7 @@ label_value() {
 # content, not a placeholder), separators and "not verifiable".
 is_blank() {
   local v
-  v=$(sed -E 's/<[^<>=]*>//g; s/not verifiable//Ig; s/[][[:space:]:.,;—–*_-]//g' <<<"$1" | tr -d '\n')
+  v=$(sed -E 's/<[^<>=]*>//g; s/[Nn][Oo][Tt] [Vv][Ee][Rr][Ii][Ff][Ii][Aa][Bb][Ll][Ee]//g; s/[][[:space:]:.,;—–*_-]//g' <<<"$1" | tr -d '\n')
   [[ -z "$v" ]]
 }
 
@@ -96,6 +96,9 @@ else
   while IFS= read -r line; do
     if [[ "$line" =~ ^[[:space:]]*[-*][[:space:]]+\[\ \] ]] && ! grep -qi 'not verifiable:' <<<"$line"; then
       problems+=("Acceptance criteria: unticked without 'not verifiable: <reason>': $(sed -E 's/^[[:space:]]+//' <<<"$line")")
+    elif [[ "$line" =~ ^[[:space:]]*[-*][[:space:]]+\[\ \] ]] &&
+      is_blank "$(sed -E 's/.*[Nn][Oo][Tt] [Vv][Ee][Rr][Ii][Ff][Ii][Aa][Bb][Ll][Ee]:(.*)$/\1/' <<<"$line")"; then
+      problems+=("Acceptance criteria: unticked with an empty reason: $(sed -E 's/^[[:space:]]+//' <<<"$line")")
     elif is_blank "$(sed -E 's/^[[:space:]]*[-*][[:space:]]+\[[ xX]\][[:space:]]*//' <<<"$line")"; then
       problems+=("Acceptance criteria: a box still holds the template's placeholder")
     fi

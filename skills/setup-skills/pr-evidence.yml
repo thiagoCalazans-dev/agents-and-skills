@@ -3,13 +3,15 @@
 # for. The script is a copy of the `pr` skill's check-pr-evidence.sh, kept in
 # .github/scripts/ so CI needs nothing outside the repo; re-run setup-skills to
 # update it. Docs PRs from to-docs ("docs: rules from spec #<n>") follow their
-# own template, and a draft may not have its evidence yet: both pass without
+# own template (matched by that title only), and a draft may not have its evidence yet: both pass without
 # the check, inside the step (the merge gate refuses a skipped job). The job
 # runs again when the PR leaves draft or its body is edited.
 name: PR evidence
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
 jobs:
   pr-evidence:
     name: PR evidence

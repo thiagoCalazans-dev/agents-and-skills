@@ -53,7 +53,7 @@ $good_evidence
 $good_criteria"
 expect "a complete body passes" 0 "EVIDENCE OK"
 check "stdin works as the body file" 0 "EVIDENCE OK" sh -c "\"$script\" --body-file - <\"$tmp/body.md\""
-FAKE_BODY="$tmp/body.md" check "a PR number reads the body with gh" 0 "EVIDENCE OK" env FAKE_BODY="$tmp/body.md" "$script" 42
+check "a PR number reads the body with gh" 0 "EVIDENCE OK" env FAKE_BODY="$tmp/body.md" "$script" 42
 
 body <<<"## Summary
 
@@ -116,6 +116,31 @@ body <<<"$good_evidence
 - [x] An expired token gets 401 — TestExpiredToken
 - [ ] A revoked token gets 401"
 expect "an unticked box without a reason fails" 1 "unticked without 'not verifiable: <reason>': - [ ] A revoked token gets 401"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [ ] A works — not verifiable:"
+expect "an unticked box with no reason fails" 1 "unticked with an empty reason: - [ ] A works — not verifiable:"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [ ] Login works — not verifiable: <reason>"
+expect "an unticked box with the placeholder reason fails" 1 "unticked with an empty reason"
+
+body <<<"## Summary
+
+~~~markdown
+## Notes
+~~~
+
+$good_evidence
+
+$good_criteria"
+expect "a heading inside a tilde fence does not cut the section" 0 "EVIDENCE OK"
 
 body <<<"$good_evidence
 
