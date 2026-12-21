@@ -16,6 +16,7 @@ Scaffold the configuration the workflow's other skills read from `docs/agents/`.
 | `design.md` | design system and prototypes | `prototype`, `to-tickets`, `code-review` |
 | `commands.md` | main branch, dev, tests, lint, evidence, ports | `implement`, `chief-of-staff`, `merge-gate`, `prototype`, `to-docs`, `verify-app` |
 | `merge-gate.md` | required checks, sensitive paths, risk rule | `to-tickets`, `code-review`, `merge-gate` |
+| `areas.md` | what to read before changing each area (path regex → skill or doc) | `implement` |
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
 
@@ -33,6 +34,7 @@ Read whatever exists; don't assume:
 - Evidence: scripts that start the app in isolation and walk flows (Playwright, Cypress, an `e2e/` or `journeys/` folder), a repo-local `verify-app` skill.
 - CI: the job names in `.github/workflows/` (or `.gitlab-ci.yml`). They are the gate's required checks.
 - Sensitive areas: migrations, auth and permissions, deploy, CI, `.claude/`, `AGENTS.md`/`CLAUDE.md`, integrations with external services.
+- Area rules: repo-local skills (`.claude/skills/`, `.agents/skills/`) and docs scoped to one part of the code (a `README.md` inside a folder, `docs/migrations.md`, "before touching X, read Y" lines in `AGENTS.md`). Each one is a candidate rule for `areas.md`.
 - Monorepo signals: `pnpm-workspace.yaml`, a `workspaces` field in `package.json`, `packages/*` with their own `src/`. Their absence means single-context, which is almost every repo.
 
 Done when every row of the table above has a "found" or a "missing".
@@ -63,6 +65,8 @@ Summarise what's present and what's missing. Then take the sections in order: on
 
 Always ask how to sign in and set up test data without real data. Tell the user they can start at `browser` and move to `journeys` once a screen keeps breaking: changing the level is an edit to `commands.md`.
 
+**H. Areas.** Propose one rule per area rule found in exploration: the path regex and the skill or doc to read first. Lead with the list; the user adds, drops or edits rules. With none found and none given, write the file with an empty `areas` block.
+
 ## 3. Confirm and edit
 
 Show a draft of the `## Agent skills` block and of every `docs/agents/` file. Let the user edit before writing.
@@ -90,6 +94,7 @@ Agent workflow configuration, one file per topic in `docs/agents/`:
 - Design: [where the design system lives]. `docs/agents/design.md`
 - Commands: [main branch, dev, tests, lint; evidence: level]. `docs/agents/commands.md`
 - Merge gate: [checks and risk rule]. `docs/agents/merge-gate.md`
+- Areas: what to read before changing each area. `docs/agents/areas.md`
 ```
 
 Drop the design line when there is no UI.
@@ -97,7 +102,7 @@ Drop the design line when there is no UI.
 **The files** come from the seed templates in this folder, filled in with the answers:
 
 - [issue-tracker-github.md](issue-tracker-github.md), [issue-tracker-gitlab.md](issue-tracker-gitlab.md) or [issue-tracker-local.md](issue-tracker-local.md). For any other tracker, write `issue-tracker.md` from the user's description.
-- [labels.md](labels.md), [domain.md](domain.md), [design.md](design.md), [commands.md](commands.md), [merge-gate.md](merge-gate.md).
+- [labels.md](labels.md), [domain.md](domain.md), [design.md](design.md), [commands.md](commands.md), [merge-gate.md](merge-gate.md), [areas.md](areas.md).
 
 **The labels:** on GitHub or GitLab, create each configured label the tracker lacks (`gh label create` / `glab label create`).
 
