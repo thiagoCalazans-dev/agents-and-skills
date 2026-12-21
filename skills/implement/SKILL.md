@@ -69,11 +69,12 @@ Done when every criterion has evidence, or is listed as "not verifiable" with th
 1. Push the branch: `git push -u origin <branch>`.
 2. Open the PR against the main branch with the ticket's title. Write the body with the `pr` skill. The **first line** is `Closes #<ticket>`, and it closes no other issue. Also include:
    - each acceptance criterion with its evidence;
-   - what was read and what was left out, naming every area target (`areas.sh --body-file <body>` fails when one is missing);
+   - what was read and what was left out, naming every area target;
    - decisions made and docs changed (for a ticket without a spec, each rule created, changed or removed, or "no rule changed");
    - a "Changed tests" section: each existing test changed, with the spec line that changes its behaviour, or "none";
    - what couldn't be verified;
    - an "Out of scope" section with suggestions.
+   With `docs/agents/areas.md`, write the body to a file and run `areas.sh --body-file <file>` before opening the PR; on exit 1, name the missing targets in the body and run it again.
 3. If `verify-app` ran, publish the evidence to the PR through its phase 6.
 4. If `commands.md` has a "Manual testing" section and the ticket's risk is **not** in `auto-merge-risk` (`merge-gate.md`), leave the environment ready as it describes. When the merge depends on a human, they test; when it doesn't, skip this step.
 

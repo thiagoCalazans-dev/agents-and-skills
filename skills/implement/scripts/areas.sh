@@ -7,6 +7,7 @@
 #   block of docs/agents/commands.md), plus uncommitted and untracked files.
 #   --paths: these paths instead (before any code exists).
 #   --body-file: also fail when a target isn't named in that text (a PR body).
+# A renamed file counts by its new path only.
 # Prints one line per target: "READ: <target> (<first file>[, +<n> more])".
 # Exit: 0 done, 1 a target missing from the body, 2 usage or lookup error.
 set -uo pipefail
@@ -28,6 +29,7 @@ while (($# > 0)); do
       explicit=1
       shift
       while (($# > 0)) && [[ "$1" != --* ]]; do paths+=("$1"); shift; done
+      ((${#paths[@]} > 0)) || fail "--paths needs at least one path"
       ;;
     *) fail "usage: areas.sh [--body-file <file|->] [--paths <path>...]" ;;
   esac
@@ -101,13 +103,13 @@ done
 if [[ "$body_file" == - ]]; then
   body=$(cat)
 else
-  [[ -f "$body_file" ]] || fail "no such file: $body_file"
+  [[ -r "$body_file" ]] || fail "no such file: $body_file"
   body=$(cat -- "$body_file")
 fi
 missing=()
 for t in "${order[@]}"; do
   name=${t#skill:}
-  grep -qF -- "$name" <<<"$body" || missing+=("$t")
+  grep -qwF -- "$name" <<<"$body" || missing+=("$t")
 done
 if ((${#missing[@]} > 0)); then
   echo "NOT IN THE BODY:"

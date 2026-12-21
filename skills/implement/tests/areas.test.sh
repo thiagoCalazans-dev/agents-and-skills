@@ -82,6 +82,18 @@ check "a body naming every target passes" 0 "READ: docs/migrations.md" "$script"
 printf 'Read: docs/migrations.md.\n' >"$tmp/body.md"
 check "a body missing a target fails" 1 "NOT IN THE BODY:
 - skill:design-system" "$script" --body-file "$tmp/body.md"
+areas <<'RULES'
+^api/ -> skill:api
+RULES
+check "a target inside another word is not named" 1 "NOT IN THE BODY:
+- skill:api" "$script" --paths api/x.go --body-file <(printf 'We tapped the rapid path.\n')
+check "a target as a whole word is named" 0 "READ: skill:api" "$script" --paths api/x.go --body-file <(printf 'Read the api skill.\n')
+check "--paths without a path is a usage error" 2 "needs at least one path" "$script" --paths
+areas <<'RULES'
+^db/migrations/ -> docs/migrations.md
+^web/ui/ -> skill:design-system
+\.sql$ -> docs/migrations.md
+RULES
 check "the body can come from stdin" 1 "skill:design-system" sh -c "printf 'nothing' | \"$script\" --body-file -"
 
 rm "$repo/docs/agents/areas.md"
