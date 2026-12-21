@@ -79,7 +79,9 @@ End in `PR opened #<PR>`.
 
 ## Fix mode
 
-1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`. Check it covers the latest commit and is either `request-changes` or an `approve` followed by a `Findings sent back:` comment; then the findings to fix are the ones that comment lists. Otherwise, end in `blocked`.
+1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`, and check one of these holds; otherwise, end in `blocked`:
+   - the verdict is `request-changes` and covers the latest commit;
+   - the verdict is `approve` and a `Findings sent back:` comment is newer than the PR's latest commit. The approve may sit on an earlier commit the merge gate carried (only merges of the base branch after it). The findings to fix are the ones that comment lists.
 2. Check out the PR branch and update it. If the main branch has moved on, bring it in with `git merge origin/<main branch>`.
 3. Fix those findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
 4. Validate as in step 4 and push the commits.

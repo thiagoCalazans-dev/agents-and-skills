@@ -74,6 +74,7 @@ End with **one line per action**, in the order decided:
 |---|---|
 | `merged PR #<PR>` | the merge and the decision comment (via `merge-gate`) |
 | `fix CI PR #<PR>` | nothing yet; the implementer fixes it in CI fix mode |
+| `fix findings PR #<PR>` | a `Findings sent back:` comment (via `merge-gate`); the implementer fixes them in fix mode |
 | `document spec #<spec>` | the `to-docs` role on the spec |
 | `review PR #<PR>` | nothing yet; a docs PR waiting for a Reviewer |
 | `implement #<ticket>` | nothing yet; the ticket stays `ready-for-agent`. One line per free slot |
