@@ -23,7 +23,7 @@ Use this template for writing the PR body:
 
 ## Acceptance criteria
 
-- [x] <criterion, as in the ticket> — <evidence: test, command, screenshot>
+- [x] <criterion, as in the ticket> — <proof: `test` or `command`, screenshot link or image>
 - [ ] <criterion> — not verifiable: <reason>
 
 ## Merge Danger
@@ -170,11 +170,11 @@ Execution-based evidence is A-tier. Test results, console output. Show the exact
 
 ### Acceptance criteria
 
-Every criterion of the ticket, in its words, one box each. Tick it and name its evidence; a criterion you couldn't prove stays unticked with `not verifiable: <reason>`.
+Every criterion of the ticket, in its words, one box each. Tick it only with its proof after ` — `: the test or command in `backticks`, or a link to or an image of the screenshot. A tick without proof fails the evidence check, and so do words alone ("works", "done"). A criterion you couldn't prove stays unticked with `not verifiable: <reason>`.
 
 ### Checking the body
 
-The **evidence check** is `scripts/check-pr-evidence.sh` in this skill's folder (`~/.claude/skills/pr/` or `~/.codex/skills/pr/`; call it by the full path). It fails when Evidence lacks a filled-in Before and After, or a box is unticked without `not verifiable:`. Write the body to a file and run `<script> --body-file <file>` before opening the PR, and `<script> <PR>` after editing it; fix the body until it prints `EVIDENCE OK`. The repo's CI may run the same check.
+The **evidence check** is `scripts/check-pr-evidence.sh` in this skill's folder (`~/.claude/skills/pr/` or `~/.codex/skills/pr/`; call it by the full path). It fails when Evidence lacks a filled-in Before and After, a box is ticked without its proof, or a box is unticked without `not verifiable:`. Write the body to a file and run `<script> --body-file <file>` before opening the PR, and `<script> <PR>` after editing it; fix the body until it prints `EVIDENCE OK`. The repo's CI may run the same check.
 
 ### Merge Danger
 

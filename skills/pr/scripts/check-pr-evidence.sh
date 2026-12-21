@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Checks that a PR body carries the evidence the `pr` skill's template asks for:
 # an "Evidence" section with a filled-in Before and After, and an
-# "Acceptance criteria" section whose boxes are all ticked (an unticked box
-# passes only when its line says "not verifiable: <reason>").
+# "Acceptance criteria" section whose boxes are all ticked, each with its proof
+# after a dash: a test or command in `backticks`, a link or an image (an
+# unticked box passes only when its line says "not verifiable: <reason>").
 #
 # Usage: check-pr-evidence.sh <PR>             (reads the body with gh)
 #        check-pr-evidence.sh --body-file <file|->
@@ -71,6 +72,20 @@ is_blank() {
   [[ -z "$v" ]]
 }
 
+# The proof after a ticked criterion: what follows its last " — " (or " – ",
+# " -- "), holding a `code span` (a test, a command, a file), a link, or an
+# image. Words alone ("works", "done") are not proof.
+has_proof() {
+  local proof
+  proof=$(awk '{
+    n = 0
+    while (match(substr($0, n + 1), / (—|–|--) /)) n += RSTART + RLENGTH - 1
+    if (n) print substr($0, n + 1)
+  }' <<<"$1")
+  is_blank "$proof" && return 1
+  grep -qE '`[^`]*[^`[:space:]][^`]*`|https?://|!\[|<img[[:space:]]' <<<"$proof"
+}
+
 problems=()
 
 evidence=$(section Evidence)
@@ -101,6 +116,8 @@ else
       problems+=("Acceptance criteria: unticked with an empty reason: $(sed -E 's/^[[:space:]]+//' <<<"$line")")
     elif is_blank "$(sed -E 's/^[[:space:]]*[-*][[:space:]]+\[[ xX]\][[:space:]]*//' <<<"$line")"; then
       problems+=("Acceptance criteria: a box still holds the template's placeholder")
+    elif [[ "$line" =~ ^[[:space:]]*[-*][[:space:]]+\[[xX]\] ]] && ! has_proof "$line"; then
+      problems+=("Acceptance criteria: ticked without proof (a \`test\` or \`command\`, a link or an image after ' — '): $(sed -E 's/^[[:space:]]+//' <<<"$line")")
     fi
   done <<<"$boxes"
 fi

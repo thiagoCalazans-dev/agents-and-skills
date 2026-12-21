@@ -41,7 +41,7 @@ good_evidence='## Evidence
   **After:** `go test ./auth` passes (12 tests)'
 good_criteria='## Acceptance criteria
 
-- [x] An expired token gets 401 — TestExpiredToken
+- [x] An expired token gets 401 — \`TestExpiredToken\`
 - [ ] Login with the real SSO — not verifiable: needs the production identity provider'
 
 body <<<"## Summary
@@ -113,7 +113,7 @@ body <<<"$good_evidence
 
 ## Acceptance criteria
 
-- [x] An expired token gets 401 — TestExpiredToken
+- [x] An expired token gets 401 — \`TestExpiredToken\`
 - [ ] A revoked token gets 401"
 expect "an unticked box without a reason fails" 1 "unticked without 'not verifiable: <reason>': - [ ] A revoked token gets 401"
 
@@ -130,6 +130,52 @@ body <<<"$good_evidence
 
 - [ ] Login works — not verifiable: <reason>"
 expect "an unticked box with the placeholder reason fails" 1 "unticked with an empty reason"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [x] An expired token gets 401"
+expect "a ticked box without proof fails" 1 "ticked without proof"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [x] An expired token gets 401 — works, checked by hand"
+expect "a ticked box with words but no proof fails" 1 "ticked without proof (a \`test\` or \`command\`, a link or an image after ' — '): - [x] An expired token gets 401 — works"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [x] \`/api/login\` refuses an expired token"
+expect "code in the criterion itself is not proof" 1 "ticked without proof"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [x] The \`/api/login\` page — refuses — ok"
+expect "the proof is what follows the last dash" 1 "ticked without proof"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [x] An expired token gets 401 — \`TestExpiredToken\`
+- [x] The banner shows — ![banner](https://example.com/banner.png)
+- [x] The login page refuses — <img src=\"https://example.com/login.png\">
+- [x] Logs record it – https://example.com/run/42
+- [x] Retries stop -- \`make test-retry\` passes"
+expect "a test, an image, an HTML image, a link or a command is proof" 0 "EVIDENCE OK"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [x] An expired token gets 401 — \`\`"
+expect "an empty code span is not proof" 1 "ticked without proof"
 
 body <<<"## Evidence
 
@@ -148,7 +194,7 @@ body <<<"$good_evidence
 
 ## Acceptance criteria
 
-- [x] <criterion, as in the ticket> — <evidence: test, command, screenshot>"
+- [x] <criterion, as in the ticket> — <proof: \`test\` or \`command\`, screenshot link or image>"
 expect "a box still holding the template fails" 1 "a box still holds the template's placeholder"
 
 body <<<"## summary
@@ -169,7 +215,7 @@ body <<<"## EVIDENCE
 
 ## acceptance criteria
 
-* [X] done — test"
+* [X] done — \`make test\`"
 expect "headings, bullets and labels are case-insensitive" 0 "EVIDENCE OK"
 
 check "a bad argument is a usage error" 2 "usage" "$script" abc
