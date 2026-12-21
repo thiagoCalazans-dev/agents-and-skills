@@ -11,8 +11,8 @@ First, read the configuration in `docs/agents/`: `issue-tracker.md`, `labels.md`
 
 Two modes:
 
-- **New**: you got a ticket number. Follow steps 1 to 5.
-- **Fix**: you got the number of a PR whose verdict is `request-changes`. Go to "Fix mode".
+- **New**: you got a ticket number. Follow steps 1 to 6.
+- **Fix**: you got the number of a PR whose verdict is `request-changes`, or whose preliminary review (on the draft) left findings. Go to "Fix mode".
 
 ## 1. Prepare
 
@@ -58,31 +58,40 @@ Done when you can say, for every acceptance criterion, where in the code it will
 
 1. Run the lint, tests and other checks `commands.md` lists for before the PR (all of them, if it doesn't say which). Everything must pass, without disabling rules or skipping tests. When filtering output, start the command with `set -o pipefail`. The full suite `commands.md` leaves to CI runs there; a red CI comes back to you in CI fix mode.
 2. Walk every acceptance criterion and record its evidence: the test, the command and its output.
-3. **Evidence:** if the ticket has UI or the risk is `risk:medium` or `risk:high`, use the `verify-app` skill. On `failed`, fix and verify again; a flow you can't get to pass goes into the PR as "not verified". With `risk:low` and no UI, skip it.
 
-Done when every criterion has evidence, or is listed as "not verifiable" with the reason.
+Done when the checks pass and every criterion has its test evidence. The app evidence comes in step 5.
 
-## 5. Open the PR
+## 5. Draft and evidence
+
+**Evidence is needed** when the ticket has UI or the risk is `risk:medium` or `risk:high`, and the evidence level in `commands.md` isn't `none`. Otherwise skip this step: step 6 opens the PR ready for review.
+
+1. **Draft:** push the branch (`git push -u origin <branch>`) and open the PR as a draft (`--draft`) against the main branch, with the ticket's title and a body starting with `Closes #<ticket>` and saying the app evidence is on its way. Print the line `draft PR opened #<PR>` and carry on in the same run: the review can read the code while the app is verified. That line is a signal, not this skill's result.
+2. **Evidence:** use the `verify-app` skill. On `failed`, fix, run step 4 again, push and verify again; a flow you can't get to pass goes into the PR as "not verified". On `nothing to verify`, the PR body says so, with the reason.
+
+Done when every criterion has evidence, or is listed as "not verifiable" with the reason, and the draft holds every commit verified.
+
+## 6. Open the PR
 
 1. Push the branch: `git push -u origin <branch>`.
-2. Open the PR against the main branch with the ticket's title. Write the body with the `pr` skill. The **first line** is `Closes #<ticket>`, and it closes no other issue. Also include:
+2. Open the PR against the main branch with the ticket's title, or, with a draft from step 5, edit its body. Write the body with the `pr` skill. The **first line** is `Closes #<ticket>`, and it closes no other issue. Also include:
    - each acceptance criterion with its evidence;
    - what was read and what was left out;
    - decisions made and docs changed (for a ticket without a spec, each rule created, changed or removed, or "no rule changed");
    - a "Changed tests" section: each existing test changed, with the spec line that changes its behaviour, or "none";
    - what couldn't be verified;
    - an "Out of scope" section with suggestions.
-3. If `verify-app` ran, publish the evidence to the PR through its phase 6.
-4. If `commands.md` has a "Manual testing" section and the ticket's risk is **not** in `auto-merge-risk` (`merge-gate.md`), leave the environment ready as it describes. When the merge depends on a human, they test; when it doesn't, skip this step.
+3. If `verify-app` ran, publish the evidence to the PR through its phase 6. Its comment names the verified commit: it must be the PR's head.
+4. With a draft, mark it ready: `gh pr ready <PR>`. The final verdict only counts on a ready PR whose evidence covers its head.
+5. If `commands.md` has a "Manual testing" section and the ticket's risk is **not** in `auto-merge-risk` (`merge-gate.md`), leave the environment ready as it describes. When the merge depends on a human, they test; when it doesn't, skip this step.
 
 End in `PR opened #<PR>`.
 
 ## Fix mode
 
-1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`. Check the verdict is `request-changes` and covers the latest commit. If it doesn't, end in `blocked`.
+1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`, or, before any verdict, its latest comment starting with `Preliminary review`. Check a verdict is `request-changes` and covers the latest commit; a preliminary review needs neither (the code may have moved on since). If it doesn't hold, end in `blocked`.
 2. Check out the PR branch and update it. If the main branch has moved on, bring it in with `git merge origin/<main branch>`.
-3. Fix the verdict's findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
-4. Validate as in step 4 and push the commits.
+3. Fix the verdict's (or the preliminary review's) findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
+4. Validate as in step 4 and push the commits. When step 5 applies, verify the app again and publish the evidence for the new head, as in step 6.
 5. Comment on the PR what changed, finding by finding.
 
 End in `PR updated #<PR>`.
@@ -107,7 +116,7 @@ The last line of the reply is **exactly one** of these results:
 
 | Result | What the tracker holds |
 |---|---|
-| `PR opened #<PR>` | PR with `Closes #<ticket>`; ticket `in-progress` |
+| `PR opened #<PR>` | PR ready for review with `Closes #<ticket>` and, when step 5 applies, evidence for its head; ticket `in-progress` |
 | `PR updated #<PR>` | new commits and one comment per finding |
 | `blocked #<ticket or PR>: <reason>` | the question commented on the ticket or PR; the ticket leaves `in-progress` and `ready-for-agent` and moves to `needs-info`, so it isn't picked up again before the answer |
 

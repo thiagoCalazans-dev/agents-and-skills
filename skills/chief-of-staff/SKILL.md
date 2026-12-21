@@ -28,7 +28,7 @@ Done when you know where every PR and every ticket in flight stands.
 Go in order. Each item can produce an action; carry on to the end of the list.
 
 1. **Approved PR:** a PR whose verdict is `approve` on the latest commit, or on an earlier commit the gate can carry (the commits after it only bring the base branch in and the PR diff is the same) → run the `merge-gate` skill on it (it pauses for the human's answer when the Reviewer left pending findings). If it ends in `waiting for CI`, the action is `waiting #<PR>`. If it ends in `call the human` or `error`, the action is `call the human`.
-2. **Rounds exhausted or CI red:**
+2. **Rounds exhausted or CI red** (a code PR still a draft is with its implementer: skip it here):
    - a PR whose latest verdict says "Round: 3/2" → `call the human`;
    - a PR whose required checks (`merge-gate.md`) failed on its latest commit → `fix CI PR #<PR>`, or `call the human` if it already has two comments starting with `CI fix:`. Checks still running aren't red: leave the PR to item 1.
 3. **Spec done:** an open spec, without the `to-docs` role, whose tickets are all closed → apply `to-docs` to it and produce the action `document spec #N`. **Never close the spec:** the merge of its docs PR does. A docs PR that is ready (not a draft) and has no verdict on its latest commit → `review PR #<PR>`; a docs PR still a draft waits on the human.

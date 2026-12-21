@@ -14,8 +14,9 @@ Read the configuration in `docs/agents/` if it exists: `issue-tracker.md`, `labe
 
 ## 1. Pin the target
 
-- **PR:** the PR is the target. Note its head commit (`headRefOid`); the fixed point is the PR's base. Check whether one of your verdicts is already there, the comment carrying the marker from `merge-gate.md`:
-  - **First review:** the diff is `git diff <base>...<head>`.
+- **PR:** the PR is the target. Note its head commit (`headRefOid`), whether it is a draft (`isDraft`); the fixed point is the PR's base. Check whether one of your verdicts is already there, the comment carrying the marker from `merge-gate.md`:
+  - **Draft:** a **preliminary review**. The app evidence is still being produced, so the code is read now and the verdict waits for the evidence. The diff is `git diff <base>...<head>`. Skip Spec finding (d) and post as in step 5, "Preliminary review".
+  - **First review:** the diff is `git diff <base>...<head>`. With a preliminary review already on the PR, the code part reads only `git diff <its commit>..<head>` and checks its findings were resolved; the evidence is read in full.
   - **Re-review:** the diff is only the new part, `git diff <commit of the last verdict>..<head>`. The round is the number of earlier `request-changes` verdicts plus one.
 - **No PR:** the fixed point is whatever the user said (SHA, branch, tag, `main`, `HEAD~5`…). If they didn't say, ask. The diff is `git diff <fixed point>...HEAD`.
 
@@ -83,6 +84,7 @@ If you can't dispatch sub-agents, run the two axes yourself, in two separate pas
 Present the reports under `## Standards` and `## Spec`, verbatim or lightly cleaned. **Don't merge or rerank findings across axes.** End with one line: the total findings per axis and the worst within each.
 
 - **`request-changes`** on any hard violation of a documented standard, any Spec finding of type (a), (c) or (d), or scope creep (b) that changes behaviour.
+- **`request-changes`** also when the app evidence applies (the ticket has UI or a `risk:medium`/`risk:high` risk, and the evidence level in `commands.md` isn't `none`) but the PR's latest `verify-app` comment ("Verified commit: `<sha>`") doesn't name the head commit, and the PR doesn't say why (`nothing to verify: <reason>`). The final verdict only counts on the commit with evidence. It is a Spec finding of type (d).
 - **`approve`** otherwise. Smells and suggestions go in the verdict but never send the PR back on their own.
 - A mechanical finding that recurs across PRs is noted as a "lint-rule candidate", for `retro`.
 
@@ -102,6 +104,18 @@ Round: <n>/2
 ...
 ```
 
+**On a draft**, the preliminary review carries no marker, no verdict and no round, so the merge gate and the round count ignore it:
+
+```
+Preliminary review
+Commit: <reviewed head sha>
+
+## Standards
+...
+## Spec
+...
+```
+
 **Without a PR**, just reply with the reports and the verdict.
 
 ## Output
@@ -110,6 +124,7 @@ The last line of the reply is **exactly one** of these results:
 
 | Result | What the PR holds |
 |---|---|
+| `draft reviewed PR #<PR>: <n> findings` | a "Preliminary review" comment; no verdict |
 | `approved PR #<PR>` | verdict `approve` on the latest commit |
 | `changes requested PR #<PR> (<n>/2)` | verdict `request-changes` |
 | `rounds exhausted PR #<PR>` | a third round would still send it back: `request-changes` with "Round: 3/2", asking for a human |
