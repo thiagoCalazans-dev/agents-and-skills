@@ -50,7 +50,7 @@ Run the `retro` skill when there have been 5 merges since the last issue titled 
 - the verdicts;
 - the token receipts, if you can access them.
 
-In place of retro's last step, pick **at most one** improvement and open an issue with the `needs-triage` role, titled "Retro: <improvement>", citing PRs and commits. Don't apply the improvement yourself.
+In place of retro's last step, pick **at most one** improvement, a repeat error's check first, and open an issue with the `needs-triage` role, titled "Retro: <improvement>", citing PRs and commits and ending with retro's "Errors seen" section. Don't apply the improvement yourself.
 
 What to look for, in order of preference:
 
