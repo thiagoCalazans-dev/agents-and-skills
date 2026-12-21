@@ -131,13 +131,15 @@ body <<<"$good_evidence
 - [ ] Login works — not verifiable: <reason>"
 expect "an unticked box with the placeholder reason fails" 1 "unticked with an empty reason"
 
-body <<<"## Summary
+body <<<"## Evidence
 
-~~~markdown
-## Notes
+**Before:** the old output
+
+~~~text
+## not a heading
 ~~~
 
-$good_evidence
+**After:** the new output
 
 $good_criteria"
 expect "a heading inside a tilde fence does not cut the section" 0 "EVIDENCE OK"
