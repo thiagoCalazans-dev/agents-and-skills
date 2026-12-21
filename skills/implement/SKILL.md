@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Implement an issue-tracker ticket through to an open PR, or fix a PR the review sent back. Use when asked to implement a ticket by number, or to address a PR whose verdict requests changes.
+description: Implement an issue-tracker ticket through to an open PR, or fix a PR the review sent back. Use when asked to implement a ticket by number, or to address a PR whose verdict requests changes or whose findings the merge gate sent back.
 ---
 
 # Implement
@@ -12,7 +12,7 @@ First, read the configuration in `docs/agents/`: `issue-tracker.md`, `labels.md`
 Two modes:
 
 - **New**: you got a ticket number. Follow steps 1 to 5.
-- **Fix**: you got the number of a PR whose verdict is `request-changes`. Go to "Fix mode".
+- **Fix**: you got the number of a PR whose verdict is `request-changes`, or of an approved PR whose pending findings the merge gate sent back (a `Findings sent back:` comment). Go to "Fix mode".
 
 ## 1. Prepare
 
@@ -79,9 +79,9 @@ End in `PR opened #<PR>`.
 
 ## Fix mode
 
-1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`. Check the verdict is `request-changes` and covers the latest commit. If it doesn't, end in `blocked`.
+1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`. Check it covers the latest commit and is either `request-changes` or an `approve` followed by a `Findings sent back:` comment; then the findings to fix are the ones that comment lists. Otherwise, end in `blocked`.
 2. Check out the PR branch and update it. If the main branch has moved on, bring it in with `git merge origin/<main branch>`.
-3. Fix the verdict's findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
+3. Fix those findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
 4. Validate as in step 4 and push the commits.
 5. Comment on the PR what changed, finding by finding.
 

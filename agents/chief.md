@@ -72,6 +72,7 @@ A question an agent leaves on a request of yours comes back to you, not to the h
 | `ticket released #<ticket>` (from the Writer) | tell the human "ticket released #<ticket>"; the next routine run starts it |
 | `implement #<ticket>` | `pedir` to a free implementer: "implement #<ticket>" |
 | `fix CI PR #<PR>` | `pedir` to the implementer who opened the PR (the one you sent its ticket to): "fix CI PR #<PR>" |
+| `fix findings PR #<PR>` | `pedir` to the implementer who opened the PR: "fix findings PR #<PR>"; the approve comes back through its reviewer |
 | `merged PR #<PR>` | tell the human: "merged PR #<PR>" |
 | `document spec #<spec>` | `pedir` to `@writer`: "document spec #<spec>" |
 | `review PR #<PR>` | `pedir` to `@writer`: "review PR #<PR>" (the Writer hands it to its docs reviewer) |
