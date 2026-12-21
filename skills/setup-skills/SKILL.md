@@ -15,7 +15,7 @@ Scaffold the configuration the workflow's other skills read from `docs/agents/`.
 | `domain.md` | glossary, ADRs, feature rules, data model | `grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `implement`, `code-review`, `to-docs` |
 | `design.md` | design system and prototypes | `prototype`, `to-tickets`, `code-review` |
 | `commands.md` | main branch, dev, tests, lint, evidence, ports | `implement`, `chief-of-staff`, `merge-gate`, `prototype`, `to-docs`, `verify-app` |
-| `merge-gate.md` | required checks, sensitive paths, risk rule | `to-tickets`, `code-review`, `merge-gate` |
+| `merge-gate.md` | required checks, sensitive paths, risk rule, findings policy | `to-tickets`, `code-review`, `merge-gate` |
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
 
@@ -55,6 +55,8 @@ Summarise what's present and what's missing. Then take the sections in order: on
 - the required checks, using the CI job names exactly;
 - the sensitive paths, proposed from exploration as regular expressions;
 - the default risk rule in [merge-gate.md](merge-gate.md).
+
+Then offer the findings policy, `ask` first: the human answers every pending finding before a merge, or `fix` sends Standards findings back to the implementer without asking.
 
 **G. Evidence.** Ask the level, recommendation first:
 - **No UI:** `none`. Tests are enough.
