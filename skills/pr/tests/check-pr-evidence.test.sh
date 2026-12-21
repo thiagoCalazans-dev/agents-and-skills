@@ -41,7 +41,7 @@ good_evidence='## Evidence
   **After:** `go test ./auth` passes (12 tests)'
 good_criteria='## Acceptance criteria
 
-- [x] An expired token gets 401 — \`TestExpiredToken\`
+- [x] An expired token gets 401 — `TestExpiredToken`
 - [ ] Login with the real SSO — not verifiable: needs the production identity provider'
 
 body <<<"## Summary
@@ -143,7 +143,7 @@ body <<<"$good_evidence
 ## Acceptance criteria
 
 - [x] An expired token gets 401 — works, checked by hand"
-expect "a ticked box with words but no proof fails" 1 "ticked without proof (a \`test\` or \`command\`, a link or an image after ' — '): - [x] An expired token gets 401 — works"
+expect "a ticked box with words but no proof fails" 1 "ticked without proof (a \`test\` or \`command\`, a link or an image after ' — ', ' – ' or ' -- '): - [x] An expired token gets 401 — works"
 
 body <<<"$good_evidence
 
@@ -169,6 +169,21 @@ body <<<"$good_evidence
 - [x] Logs record it – https://example.com/run/42
 - [x] Retries stop -- \`make test-retry\` passes"
 expect "a test, an image, an HTML image, a link or a command is proof" 0 "EVIDENCE OK"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [x] Tests pass — \`npm test -- --grep login\`
+- [x] Go tests pass – \`go test ./... -- -run X\`"
+expect "a dash inside the code span is part of the proof" 0 "EVIDENCE OK"
+
+body <<<"$good_evidence
+
+## Acceptance criteria
+
+- [x] Logs record it — http://"
+expect "a bare http:// is not proof" 1 "ticked without proof"
 
 body <<<"$good_evidence
 

@@ -73,17 +73,26 @@ is_blank() {
 }
 
 # The proof after a ticked criterion: what follows its last " — " (or " – ",
-# " -- "), holding a `code span` (a test, a command, a file), a link, or an
+# " -- ") outside code spans, holding a `code span` (a test, a command, a file), a link, or an
 # image. Words alone ("works", "done") are not proof.
 has_proof() {
   local proof
+  # A dash inside `backticks` (npm test -- --grep x) is part of the proof: look
+  # for it in a copy whose code spans are masked, same length, then cut there.
   proof=$(awk '{
+    masked = ""; code = 0; rest = $0
+    while (rest != "") {
+      c = substr(rest, 1, 1)
+      if (match(rest, /^`/)) code = !code
+      else if (code) c = "x"
+      masked = masked c; rest = substr(rest, 2)
+    }
     n = 0
-    while (match(substr($0, n + 1), / (—|–|--) /)) n += RSTART + RLENGTH - 1
+    while (match(substr(masked, n + 1), / (—|–|--) /)) n += RSTART + RLENGTH - 1
     if (n) print substr($0, n + 1)
   }' <<<"$1")
   is_blank "$proof" && return 1
-  grep -qE '`[^`]*[^`[:space:]][^`]*`|https?://|!\[|<img[[:space:]]' <<<"$proof"
+  grep -qE '`[^`]*[^`[:space:]][^`]*`|https?://[^[:space:]]|!\[|<img[[:space:]]' <<<"$proof"
 }
 
 problems=()
@@ -117,7 +126,7 @@ else
     elif is_blank "$(sed -E 's/^[[:space:]]*[-*][[:space:]]+\[[ xX]\][[:space:]]*//' <<<"$line")"; then
       problems+=("Acceptance criteria: a box still holds the template's placeholder")
     elif [[ "$line" =~ ^[[:space:]]*[-*][[:space:]]+\[[xX]\] ]] && ! has_proof "$line"; then
-      problems+=("Acceptance criteria: ticked without proof (a \`test\` or \`command\`, a link or an image after ' — '): $(sed -E 's/^[[:space:]]+//' <<<"$line")")
+      problems+=("Acceptance criteria: ticked without proof (a \`test\` or \`command\`, a link or an image after ' — ', ' – ' or ' -- '): $(sed -E 's/^[[:space:]]+//' <<<"$line")")
     fi
   done <<<"$boxes"
 fi
