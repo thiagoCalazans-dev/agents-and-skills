@@ -22,7 +22,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 - **No-ops**: look for instructions in steering files that don't modify the agent's behavior. _Use when_ the steering files are large and unwieldy.
 - **Information access**: look for opportunities to increase the agent's access to information. Teeing dev server logs, readonly access to third-party services. _Use when_ a crucial piece of information was not available to the agent.
 
-4. Count the **repeat errors**: list every error the agents made in the session, one line each, then read the earlier retro issues (titled "Retro: …", open and closed) and their "Errors seen" sections. An error that now shows up **2 or more times** across them, this session included, is a repeat error. Its candidate is always a ticket for an automated check (a lint rule, a script, a CI job, a hook) that fails on it: a written rule in `AGENTS.md`, `CODING_STANDARDS.md` or a skill already let it through, so the fix is the check. Say in the ticket which earlier issues it was counted from. Examples of the shape:
+4. Count the **repeat errors**: list every error the agents made in the session, one line each, then read the earlier retro issues (titled "Retro: …", open and closed) and their "Errors seen" sections (an issue without the section counts as no errors). An error that now shows up **2 or more times** across them, this session included, is a repeat error. Its candidate is always a ticket for an automated check (a lint rule, a script, a CI job, a hook) that fails on it: a written rule in `AGENTS.md`, `CODING_STANDARDS.md` or a skill already let it through, so the fix is the check. Say in the ticket which earlier issues it was counted from. Examples of the shape:
 
    - a ticket reached implementation without its risk label and stalled the merge gate → a check that fails any ready ticket missing a risk label;
    - a PR body listed tests or files the diff doesn't have → a check that compares the body's lists with the diff;
@@ -30,7 +30,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 
    Done when every error in the list is marked repeat or first-time.
 
-5. Present these candidates to the user, in order of severity, repeat errors first. Any issue this retro opens ends with an "Errors seen" section: the error list from step 4, so the next retro can count.
+5. Present these candidates to the user, in order of severity, repeat errors first. Any issue this retro opens is titled "Retro: <improvement>" and ends with an "Errors seen" section, the error list from step 4, so the next retro can find and count it.
 
 ## Reference
 
