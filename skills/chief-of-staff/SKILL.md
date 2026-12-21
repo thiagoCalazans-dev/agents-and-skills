@@ -45,12 +45,12 @@ In these cases, don't move to the next ticket until the human answers, and don't
 
 ## 3. Improve the environment
 
-Run the `retro` skill when there have been 5 merges since the last issue titled "Retro: …", or right after a PR that exhausted its rounds. Use as sources:
+Run the `retro` skill when there have been 5 merges since the last issue with the `retro` role (open or closed), or right after a PR that exhausted its rounds. Use as sources:
 - the period's PRs and ticket threads;
 - the verdicts;
 - the token receipts, if you can access them.
 
-In place of retro's last step, pick **at most one** improvement, a repeat error's check first, and open an issue with the `needs-triage` role, titled "Retro: <improvement>", citing PRs and commits and ending with retro's "Errors seen" section. Don't apply the improvement yourself.
+In place of retro's step 5, pick **at most one** improvement, a repeat error's check first, and open an issue with the `needs-triage` and `retro` roles, titled "Retro: <improvement>", citing PRs and commits and ending with retro's "Errors seen" section. With no improvement, retro's step 6 records the errors in a closed issue. Don't apply the improvement yourself.
 
 What to look for, in order of preference:
 
@@ -81,5 +81,6 @@ End with **one line per action**, in the order decided:
 | `call the human #<ticket or PR>: <reason>` | a comment with the reason on the PR or ticket |
 | `pipeline empty` | nothing; the list of what waits on the human goes in the reply |
 | `retro opened #<issue>` | a `needs-triage` issue with the improvement |
+| `retro recorded #<issue>` | a closed `retro` issue with only the errors seen |
 
 This skill decides the next step but calls no one to carry it out: that belongs to whoever invoked it.

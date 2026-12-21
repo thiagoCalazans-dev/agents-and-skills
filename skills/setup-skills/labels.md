@@ -26,6 +26,7 @@ Edit the "Label in this repo" column to match whatever vocabulary the tracker al
 | Role | Label in this repo | Meaning |
 |---|---|---|
 | `spec` | `spec` | parent issue of a spec. Its tickets are its sub-issues. **Only a human closes it.** |
+| `retro` | `retro` | an issue a retro opened, with its "Errors seen"; a record with no improvement is opened closed. `retro` counts repeat errors over all of them |
 
 ## Progress
 
