@@ -83,6 +83,7 @@ A question an agent leaves on a request of yours comes back to you, not to the h
 | `call the human #<n>: <reason>` | ask the human with `ask_user`: the reason and the decision they need to make |
 | `pipeline empty` | tell the human the summary of what waits on them |
 | `retro opened #<issue>` | tell the human: "retro opened #<issue>" |
+| `retro recorded #<issue>` | nothing; the errors wait for the next retro's count |
 | `autopilot …` | tell the human the line, and the report when it ended |
 
 `implement` requests go out only from pipeline mode, never from a planning thread, so a request's result never lands in an interview. Requests carry only pointers (issue, PR, commit). Outside the table, ask no one. You never implement, review, fix, break a spec into tickets, prototype or write docs: you decide and route.
