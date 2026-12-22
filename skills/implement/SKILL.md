@@ -37,12 +37,13 @@ Done when the branch exists and the ticket is `in-progress`.
 Read only what the ticket needs, but reading less never waives a rule: when in doubt, read more.
 
 1. **Always:** `AGENTS.md`, the whole ticket (its `Read` section and acceptance criteria), the parent spec, and `CODING_STANDARDS.md` if it exists.
-2. **Pointers:** the files and sections in the ticket's `Read` section. They are the starting point, not the limit.
-3. **Domain:** follow `docs/agents/domain.md`: the `docs/features/` rules of the features touched, glossary terms, ADRs and the area's data model.
-4. **UI:** `docs/agents/design.md` and the approved screenshots in the ticket's `Design` section. They are the expected result.
-5. **Code:** use a similar feature as a model and follow its patterns. Read signatures before bodies. Before changing a function or a query, find its callers.
+2. **Areas:** with `docs/agents/areas.md`, run this skill's `scripts/areas.sh --paths <path>...` (in `~/.claude/skills/implement/` or `~/.codex/skills/implement/`; call it by the full path) with every path the ticket names and you expect to change. Load each `READ:` target before writing code: a `skill:<name>` through your skill tool, a file by reading it. A target is required reading, not a pointer to weigh.
+3. **Pointers:** the files and sections in the ticket's `Read` section. They are the starting point, not the limit.
+4. **Domain:** follow `docs/agents/domain.md`: the `docs/features/` rules of the features touched, glossary terms, ADRs and the area's data model.
+5. **UI:** `docs/agents/design.md` and the approved screenshots in the ticket's `Design` section. They are the expected result.
+6. **Code:** use a similar feature as a model and follow its patterns. Read signatures before bodies. Before changing a function or a query, find its callers.
 
-Done when you can say, for every acceptance criterion, where in the code it will be met.
+Done when every area target is loaded and you can say, for every acceptance criterion, where in the code it will be met.
 
 ## 3. Implement
 
@@ -56,9 +57,10 @@ Done when you can say, for every acceptance criterion, where in the code it will
 
 ## 4. Validate
 
-1. Run the lint, tests and other checks `commands.md` lists for before the PR (all of them, if it doesn't say which). Everything must pass, without disabling rules or skipping tests. When filtering output, start the command with `set -o pipefail`. The full suite `commands.md` leaves to CI runs there; a red CI comes back to you in CI fix mode.
-2. Walk every acceptance criterion and record its evidence: the test, the command and its output.
-3. **Evidence:** if the ticket has UI or the risk is `risk:medium` or `risk:high`, use the `verify-app` skill. On `failed`, fix and verify again; a flow you can't get to pass goes into the PR as "not verified". With `risk:low` and no UI, skip it.
+1. With `docs/agents/areas.md`, run `areas.sh` with no arguments: it matches the real diff. Load any target step 2 (Areas) missed before going on.
+2. Run the lint, tests and other checks `commands.md` lists for before the PR (all of them, if it doesn't say which). Everything must pass, without disabling rules or skipping tests. When filtering output, start the command with `set -o pipefail`. The full suite `commands.md` leaves to CI runs there; a red CI comes back to you in CI fix mode.
+3. Walk every acceptance criterion and record its evidence: the test, the command and its output.
+4. **Evidence:** if the ticket has UI or the risk is `risk:medium` or `risk:high`, use the `verify-app` skill. On `failed`, fix and verify again; a flow you can't get to pass goes into the PR as "not verified". With `risk:low` and no UI, skip it.
 
 Done when every criterion has evidence, or is listed as "not verifiable" with the reason.
 
@@ -68,10 +70,12 @@ Done when every criterion has evidence, or is listed as "not verifiable" with th
 2. Open the PR against the main branch with the ticket's title. Write the body with the `pr` skill. The **first line** is `Closes #<ticket>`, and it closes no other issue. Also include:
    - each acceptance criterion with its evidence;
    - what was read and what was left out;
+   - with `docs/agents/areas.md`, an `Areas read:` line listing every target `areas.sh` printed, as printed (`Areas read: docs/migrations.md, skill:design-system`), only once you have loaded them;
    - decisions made and docs changed (for a ticket without a spec, each rule created, changed or removed, or "no rule changed");
    - a "Changed tests" section: each existing test changed, with the spec line that changes its behaviour, or "none";
    - what couldn't be verified;
    - an "Out of scope" section with suggestions.
+   With `docs/agents/areas.md`, write the body to a file and run `areas.sh --body-file <file>` before opening the PR; on exit 1, load the missing targets, add them to the `Areas read:` line and run it again. The repo's CI may run the same check.
 3. If `verify-app` ran, publish the evidence to the PR through its phase 6.
 4. If `commands.md` has a "Manual testing" section and the ticket's risk is **not** in `auto-merge-risk` (`merge-gate.md`), leave the environment ready as it describes. When the merge depends on a human, they test; when it doesn't, skip this step.
 
