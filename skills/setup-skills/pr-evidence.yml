@@ -1,0 +1,29 @@
+# Seed for .github/workflows/pr-evidence.yml, written by setup-skills.
+# Fails the PR when its body lacks the evidence the `pr` skill's template asks
+# for. The script is a copy of the `pr` skill's check-pr-evidence.sh, kept in
+# .github/scripts/ so CI needs nothing outside the repo; re-run setup-skills to
+# update it. Docs PRs from to-docs ("docs: rules from spec #<n>") follow their
+# own template (matched by that title only), and a draft may not have its evidence yet: both pass without
+# the check, inside the step (the merge gate refuses a skipped job). The job
+# runs again when the PR leaves draft or its body is edited.
+name: PR evidence
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  pr-evidence:
+    name: PR evidence
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the PR body
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          TITLE: ${{ github.event.pull_request.title }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          if [[ "$DRAFT" == true ]]; then echo "draft: checked when it is ready for review"; exit 0; fi
+          if [[ "$TITLE" == "docs: rules from spec"* ]]; then echo "to-docs PR: its own template"; exit 0; fi
+          printf '%s\n' "$BODY" | bash .github/scripts/check-pr-evidence.sh --body-file -
