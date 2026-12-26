@@ -5,7 +5,7 @@ Prototypes a ticket's expected screen, asks for your approval and delivers the a
 ## Tucano setup
 
 - **Harness · model · effort:** Claude Code · Opus 5.5 · medium
-- **Fallback:** Codex · gpt-5.6-sol · medium
+- **Fallback:** Codex · GPT-6.1-Sol · medium
 - **Computer:** This computer, **in its own folder** of the repo. It starts the app, creates the `prototype/<ticket>` branch and pushes.
 - **Browser:** on, for the screenshots.
 - **Connectors:** none; it uses `gh` on the computer.

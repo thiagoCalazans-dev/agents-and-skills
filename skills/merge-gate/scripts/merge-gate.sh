@@ -10,7 +10,8 @@
 #
 # The rules come from docs/agents/merge-gate.md (written by setup-skills),
 # from the code blocks with these names: checks, sensitive-paths,
-# auto-merge-risk, marker and, optionally, merge-method, command-mode-risk and
+# auto-merge-risk, marker (one verdict marker per line: every reviewer axis
+# must approve) and, optionally, merge-method, command-mode-risk and
 # the docs pair, docs-spec-labels and docs-paths: a PR that closes exactly one
 # issue carrying every docs-spec-label (a spec waiting for docs) and touches only
 # docs-paths needs no risk label; everything else still holds.
@@ -66,14 +67,14 @@ locked_paths=('^docs/agents/' '^\.github/')
 while IFS= read -r pattern; do
   [[ -n "$pattern" ]] && locked_paths+=("$pattern")
 done < <(block command-mode-locked-paths)
-marker=$(block marker | head -1)
+mapfile -t markers < <(block marker)
 method=$(block merge-method | head -1)
 method="${method:-merge}"
 main_branch=$(block main-branch "$commands" | head -1)
 
 ((${#required_checks[@]} > 0)) || fail "empty 'checks' block in $config"
 ((${#auto_risk[@]} > 0)) || fail "empty 'auto-merge-risk' block in $config"
-[[ -n "$marker" ]] || fail "empty 'marker' block in $config"
+((${#markers[@]} > 0)) || fail "empty 'marker' block in $config"
 [[ -n "$main_branch" ]] || fail "empty 'main-branch' block in $commands"
 [[ "$method" =~ ^(merge|squash|rebase)$ ]] || fail "invalid merge-method: $method"
 
@@ -225,13 +226,15 @@ while IFS=$'\t' read -r file_status file previous; do
   fi
 done <<<"$files"
 
-# The Reviewer verdict: the latest comment with the marker, approving the latest
-# commit, or an earlier commit whose only commits after it are merges of the base
-# branch and whose PR diff did not change (the approve is carried).
-marker_json=$(printf '%s' "$marker" | sed 's/\\/\\\\/g; s/"/\\"/g')
-opinion=$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" \
-  --jq ".[] | select(.body | contains(\"$marker_json\")) | .body | gsub(\"\\r\"; \"\") | gsub(\"\\n\"; \"\\u001f\")" |
-  tail -1 | tr '\037' '\n') || fail "could not read the PR comments"
+# The latest PR comment carrying a verdict marker, with its lines restored.
+latest_verdict() {
+  local marker_json
+  marker_json=$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" \
+    --jq ".[] | select(.body | contains(\"$marker_json\")) | .body | gsub(\"\\r\"; \"\") | gsub(\"\\n\"; \"\\u001f\")" |
+    tail -1 | tr '\037' '\n'
+}
+opinion=""
 field() { sed -nE "s/^$1:[[:space:]]*(.*[^[:space:]])[[:space:]]*$/\1/p" <<<"$opinion" | head -1; }
 
 # The Commit field goes to git as an argument: only a full sha (40 hexadecimal
@@ -255,6 +258,7 @@ patch_id() {
 # carried_line; on failure sets carry_why and returns 1.
 carried_line=""
 carry_why=""
+carried_lines=()
 carry_approve() {
   local a=$1 h=$2 afull hfull line parents sha second pa ph
   carried_line=""
@@ -301,25 +305,36 @@ carry_approve() {
   carried_line="APPROVE CARRIED: ${afull:0:7} → ${hfull:0:7}, diff igual"
 }
 
-if [[ -z "$opinion" ]]; then
-  refuse "no Reviewer verdict ($marker)"
-else
+# The Reviewer verdicts, one per marker (one per review axis): each marker's
+# latest comment must approve the latest commit, or an earlier commit whose only
+# commits after it are merges of the base branch and whose PR diff did not change
+# (the approve is carried). A missing verdict refuses.
+for marker in "${markers[@]}"; do
+  opinion=$(latest_verdict "$marker") || fail "could not read the PR comments"
+  # With more than one marker, each reason names the axis it comes from.
+  who=""
+  ((${#markers[@]} > 1)) && who="$marker "
+  if [[ -z "$opinion" ]]; then
+    refuse "no Reviewer verdict ($marker)"
+    continue
+  fi
   verdict_commit=$(field Commit)
   verdict_kind=$(field Verdict)
   if [[ "$verdict_commit" == "$head" ]]; then
-    [[ "$verdict_kind" == "approve" ]] || refuse "verdict: $verdict_kind"
+    [[ "$verdict_kind" == "approve" ]] || refuse "${who}verdict: $verdict_kind"
   elif [[ "$verdict_kind" != "approve" ]]; then
-    refuse "verdict is for another commit: $verdict_commit"
+    refuse "${who}verdict is for another commit: $verdict_commit"
   elif [[ -z "$verdict_commit" ]]; then
-    refuse "verdict is for another commit: "
+    refuse "${who}verdict is for another commit: "
   elif ! is_sha "$verdict_commit"; then
-    refuse "verdict Commit is not a 40-character hexadecimal sha: $verdict_commit"
+    refuse "${who}verdict Commit is not a 40-character hexadecimal sha: $verdict_commit"
   elif carry_approve "$verdict_commit" "$head"; then
-    : # The approve is carried to the head: keep carried_line for the output.
+    # The approve is carried to the head: keep the line for the output.
+    carried_lines+=("$carried_line${who:+ (${who% })}")
   else
-    refuse "verdict is for another commit: $verdict_commit${carry_why:+; $carry_why}"
+    refuse "${who}verdict is for another commit: $verdict_commit${carry_why:+; $carry_why}"
   fi
-fi
+done
 
 # The window can expire or be turned off while the checks above run: when it is
 # what clears the PR, read it again right before clearing, from closed, so a
@@ -353,8 +368,8 @@ if ((${#released[@]} > 0)); then
   mapfile -t released < <(printf '%s\n' "${released[@]}" | sort -u)
   echo "COMMAND MODE: sensitive paths cleared only because the command-mode window is open until $command_until: $(printf '%s, ' "${released[@]}" | sed 's/, $//')"
 fi
-if [[ -n "$carried_line" ]]; then
-  echo "$carried_line"
+if ((${#carried_lines[@]} > 0)); then
+  printf '%s\n' "${carried_lines[@]}"
 fi
 if [[ -n "${docs_spec:-}" ]]; then
   echo "DOCS: closes spec #$ticket, waiting for docs; only docs paths, no risk label needed"

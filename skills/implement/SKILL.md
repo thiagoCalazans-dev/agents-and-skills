@@ -12,7 +12,7 @@ First, read the configuration in `docs/agents/`: `issue-tracker.md`, `labels.md`
 Two modes:
 
 - **New**: you got a ticket number. Follow steps 1 to 5.
-- **Fix**: you got the number of a PR whose verdict is `request-changes`. Go to "Fix mode".
+- **Fix**: you got the number of a PR with a `request-changes` verdict on at least one review axis. Go to "Fix mode".
 
 ## 1. Prepare
 
@@ -79,11 +79,11 @@ End in `PR opened #<PR>`.
 
 ## Fix mode
 
-1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`. Check the verdict is `request-changes` and covers the latest commit. If it doesn't, end in `blocked`.
+1. Read the PR's latest verdict for **each** marker in the `marker` block of `merge-gate.md` (one per review axis: Standards and Spec). Check that at least one is `request-changes` and covers the latest commit. If none is, end in `blocked`.
 2. Check out the PR branch and update it. If the main branch has moved on, bring it in with `git merge origin/<main branch>`.
-3. Fix the verdict's findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
+3. Fix the findings of every `request-changes` verdict on the latest commit, from either axis, and only those, in one round: both axes then re-review it. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
 4. Validate as in step 4 and push the commits.
-5. Comment on the PR what changed, finding by finding.
+5. Comment on the PR what changed, finding by finding, naming each finding's axis.
 
 End in `PR updated #<PR>`.
 

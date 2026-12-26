@@ -32,7 +32,7 @@ Run [`setup-skills`](setup-skills/SKILL.md) once per project before the others.
 | [diagnosing-bugs](diagnosing-bugs/SKILL.md) | diagnosis loop for hard bugs | Matt Pocock |
 | [verify-app](verify-app/SKILL.md) | proves a change in the running app, with screenshots | new |
 | [pr](pr/SKILL.md) | writes the PR body | Matt Pocock |
-| [code-review](code-review/SKILL.md) | reviews standards and spec, with depth by risk, and records a verdict | adapted from Matt Pocock |
+| [code-review](code-review/SKILL.md) | reviews one axis per run (standards or spec, or both in sequence) and records that axis's verdict | adapted from Matt Pocock |
 | [merge-gate](merge-gate/SKILL.md) | decides whether a PR can land without a human, and merges it | new |
 | [autopilot](autopilot/SKILL.md) | runs the pipeline without the human for a time window, through the gate's command-mode window | new |
 | [to-docs](to-docs/SKILL.md) | keeps each feature's rules in `docs/features/` | new |

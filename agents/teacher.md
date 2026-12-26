@@ -5,7 +5,7 @@ Teaches you a topic over several sessions: interviews you on why you want to lea
 ## Tucano setup
 
 - **Harness · model · effort:** Claude Code · Sonnet 5.5 · high (lessons need judgement on what to teach next; Opus if the topic is deep)
-- **Fallback:** Codex · gpt-5.6-terra · high
+- **Fallback:** Codex · GPT-6.1 Terra · high
 - **Computer:** This computer, in a teaching folder of its own, outside any repo (e.g. `~/learning`). Each topic gets a subfolder.
 - **Connectors:** none. Web on, for the `research` skill and the sources it cites.
 - **Actions:**

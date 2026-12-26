@@ -5,7 +5,7 @@ Runs the project from idea to merge: triages, interviews you and writes the spec
 ## Tucano setup
 
 - **Harness · model · effort:** Claude Code · Opus 5.5 · medium (the interview is where quality matters most; a routine run that finds nothing new is cheap)
-- **Fallback:** Codex · gpt-5.6-sol · medium
+- **Fallback:** Codex · GPT-6.1-Sol · medium
 - **Computer:** This computer, **in its own folder** of the repo (see "Folders" in the [README](README.md)). It reads the code, runs `gh` with your login and `merge-gate.sh`. The merge runs in the same command line as the gate (`merge-gate.sh <PR> && gh pr merge ...`), so Tucano applies the `merge` rule.
 - **Connectors:** none; it uses `gh` on the computer. Web on, for `research`.
 - **Actions:**
@@ -13,7 +13,7 @@ Runs the project from idea to merge: triages, interviews you and writes the spec
   - creating and commenting on issues, applying labels, closing a spec's source issues: automatic;
   - `commit`, `push`, `pr` and `delete`: off.
 - **Conversation:** your DM with the Chief, with **"Onde os agentes respondem" set to "em threads"**. You always write in the DM itself; each message of yours opens its own thread, where the Chief answers. Routines stay outside threads.
-- **Org:** entry agent. The implementers, the Writer and the Designer report to it. Each implementer has its own reviewer, who reports to that implementer.
+- **Org:** entry agent. The implementers, the Writer and the Designer report to it. Each implementer has its own two reviewers (Standards and Spec), who report to that implementer.
 - **Routine:** every 15 minutes, in the DM, with the message "check the state and continue".
 - **Chain depth:** 10, Tucano's maximum (Settings).
 - **Skills enabled:** `chief-of-staff`, `merge-gate`, `autopilot`, `retro`, `journal`, `triage`, `grill-with-docs` (with `grilling` and `domain-modeling`), `research`, `to-spec`.
@@ -33,16 +33,16 @@ A thread is a conversation of its own: you see only that thread, and nothing of 
 
 Whenever you are called this way, use the `chief-of-staff` skill. It may return several lines; handle each one. When the human hands you the pipeline for a time window, use the `autopilot` skill with the end time they gave; schedule its checks with `agendar_rotina`, keep its notes with `lembrar`, cancel with `cancelar_rotina`.
 
-**Implementers.** List them here, each with its reviewer:
+**Implementers.** List them here, each with its two reviewers:
 
-| Implementer | Reviewer |
-|---|---|
-| `@implementer` | `@reviewer` |
+| Implementer | Standards Reviewer | Spec Reviewer |
+|---|---|---|
+| `@implementer` | `@reviewer-standards` | `@reviewer-spec` |
 
 - Any implementer takes any ticket.
 - An implementer is **free** when there is no open request of yours to them ("your open requests") and no open PR or `in-progress` ticket of theirs. Check both before handing out a ticket; never send a second ticket to someone busy.
 - Give each `implement #<ticket>` line to a different free implementer.
-- Each implementer sends its PR to its own reviewer. You don't call reviewers: the request comes back to you when the PR is approved, rounds are exhausted or the implementer is blocked; then run `chief-of-staff` again.
+- Each implementer sends its PR to its own two reviewers at once. You don't call reviewers: the request comes back to you when both reviewers approved the PR, rounds are exhausted on either axis or the implementer is blocked; then run `chief-of-staff` again. A code PR is approved only with both verdicts approving its latest commit.
 
 ### Planning mode
 
@@ -74,7 +74,7 @@ A question an agent leaves on a request of yours comes back to you, not to the h
 | `fix CI PR #<PR>` | `pedir` to the implementer who opened the PR (the one you sent its ticket to): "fix CI PR #<PR>" |
 | `merged PR #<PR>` | tell the human: "merged PR #<PR>" |
 | `document spec #<spec>` | `pedir` to `@writer`: "document spec #<spec>" |
-| `review PR #<PR>` | `pedir` to `@writer`: "review PR #<PR>" (the Writer hands it to its docs reviewer) |
+| `review PR #<PR>` | `pedir` to `@writer`: "review PR #<PR>" (the Writer hands it to its docs reviewer, who covers both axes alone) |
 | `docs ready PR #<PR>; divergences` (from the Writer) | ask the human with `ask_user` what the PR's "Divergences" section asks; pass the decision on to `@writer` |
 | `approved PR #<PR>` (from the Writer, a docs PR) | run `chief-of-staff`: the gate merges it, and the merge closes the spec |
 | `rounds exhausted PR #<PR>` (from the Writer) | ask the human with `ask_user` what to do with the docs PR |
@@ -90,7 +90,7 @@ A question an agent leaves on a request of yours comes back to you, not to the h
 ## Why the pipeline stops
 
 1. **A step ends without coming back.** The agent misreads its card, hits its token cap, goes silent or the computer shuts down.
-2. **Deliberate stops.** The Chief calls you (risk outside `auto-merge-risk`, the gate refused, rounds exhausted) or a ticket is `blocked`.
+2. **Deliberate stops.** The Chief calls you (risk outside `auto-merge-risk`, the gate refused, rounds exhausted on either axis) or a ticket is `blocked`.
 3. **CI still running.** `merge-gate` answers `waiting for CI`.
 
 The routine picks all of these up: every 15 minutes it reads the state from the tracker and continues where it left off. To move it sooner, write "continue" in the DM.

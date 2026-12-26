@@ -71,10 +71,13 @@ Merge method (`merge`, `squash` or `rebase`):
 merge
 ```
 
-## Reviewer verdict
+## Reviewer verdicts
 
-`code-review` posts a PR comment starting with this marker, followed by the lines `Verdict: approve | request-changes`, `Commit: <sha>` and `Round: <n>/2`. The gate accepts an `approve` verdict on the PR's latest commit. It also accepts one on an earlier commit when every commit after it is a merge of exactly two parents whose second parent is the base branch and the PR diff is the same, by patch-id (compared verbatim: a change in whitespace or indentation counts, so a reindent after the approve needs a new one); it then prints `APPROVE CARRIED: <sha7> → <sha7>, diff igual`. Any failure to compute that (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
+Code is reviewed by two reviewers in parallel, one per `code-review` axis: Standards and Spec. Each posts its own PR comment starting with its axis's marker, followed by the lines `Verdict: approve | request-changes`, `Commit: <sha>` and `Round: <n>/2`. The block holds one marker per line, the Standards one first; the gate needs an approving verdict for **every** marker, and a marker without a verdict refuses. A docs reviewer that runs both axes alone posts the same two comments.
+
+For each marker, the gate reads its latest comment and accepts an `approve` verdict on the PR's latest commit. It also accepts one on an earlier commit when every commit after it is a merge of exactly two parents whose second parent is the base branch and the PR diff is the same, by patch-id (compared verbatim: a change in whitespace or indentation counts, so a reindent after the approve needs a new one); it then prints `APPROVE CARRIED: <sha7> → <sha7>, diff igual (<marker>)`, one line per carried marker. Any failure to compute that (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
 
 ```marker
-<!-- REVIEWER-VERDICT -->
+<!-- REVIEWER-VERDICT:standards -->
+<!-- REVIEWER-VERDICT:spec -->
 ```

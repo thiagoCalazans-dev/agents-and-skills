@@ -40,6 +40,6 @@ Edit the "Label in this repo" column to match whatever vocabulary the tracker al
 |---|---|---|
 | `risk:low` | `risk:low` | may land without a human when the gate passes |
 | `risk:medium` | `risk:medium` | a human approves the merge |
-| `risk:high` | `risk:high` | a human approves the merge; in-depth review |
+| `risk:high` | `risk:high` | a human approves the merge |
 
 How to classify risk: see `merge-gate.md`.
