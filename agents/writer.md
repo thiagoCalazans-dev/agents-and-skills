@@ -5,7 +5,7 @@ Writes around each spec: breaks it into tickets ready for the pipeline, releases
 ## Tucano setup
 
 - **Harness · model · effort:** Claude Code · Sonnet 5.5 · high
-- **Fallback:** Codex · gpt-5.6-terra · high
+- **Fallback:** Codex · GPT-6.1 Terra · high
 - **Computer:** This computer, **in its own folder** of the repo. It reads the code, runs `gh`, and creates the `docs/*` branch, pushes and opens the docs PR.
 - **Connectors:** none; it uses `gh` on the computer.
 - **Actions:**

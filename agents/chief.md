@@ -5,7 +5,7 @@ Runs the project from idea to merge: triages, interviews you and writes the spec
 ## Tucano setup
 
 - **Harness · model · effort:** Claude Code · Opus 5.5 · medium (the interview is where quality matters most; a routine run that finds nothing new is cheap)
-- **Fallback:** Codex · gpt-5.6-sol · medium
+- **Fallback:** Codex · GPT-6.1-Sol · medium
 - **Computer:** This computer, **in its own folder** of the repo (see "Folders" in the [README](README.md)). It reads the code, runs `gh` with your login and `merge-gate.sh`. The merge runs in the same command line as the gate (`merge-gate.sh <PR> && gh pr merge ...`), so Tucano applies the `merge` rule.
 - **Connectors:** none; it uses `gh` on the computer. Web on, for `research`.
 - **Actions:**

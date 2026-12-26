@@ -5,7 +5,7 @@ Turns a ready ticket into a PR, and fixes the PR when the review sends it back.
 ## Tucano setup
 
 - **Harness · model · effort:** Claude Code · Opus 5.5 · medium
-- **Fallback:** Codex · gpt-5.6-sol · medium
+- **Fallback:** Codex · GPT-6.1-Sol · medium
 - **Computer:** This computer, **in its own folder** of the repo (see "Folders" in the [README](README.md)). It needs `git push`, `gh` with your login and the repo's dev environment.
 - **Connectors:** none; it uses `gh` on the computer.
 - **Browser:** on when the repo's evidence level is `browser` (`docs/agents/commands.md`).

@@ -44,17 +44,17 @@ flowchart LR
 
 ## Models
 
-Each agent has a main model and a fallback from the other provider, which Tucano switches to when the main one fails or hits its limit. The two code reviewers run on the opposite provider from the Implementer, so the review brings a different view; the Spec Reviewer gets the strongest model, the Standards Reviewer a mid-tier one. The Writer has its own docs reviewer, a single one covering both axes, on another provider than the Writer's; it can run on a cheaper model than the code reviewers.
+Each agent has a main model and a fallback from the other provider, which Tucano switches to when the main one fails or hits its limit. The two code reviewers both run on Sonnet: the fresh view comes from each one having its own context and a single axis, not from another provider; the Spec Reviewer gets the higher effort. The Writer has its own docs reviewer, a single one covering both axes; it can run on a cheaper model than the code reviewers.
 
 | Agent | Main | Fallback |
 |---|---|---|
-| Writer | Claude · Sonnet 5.5 · high | Codex · gpt-5.6-terra · high |
-| Designer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
-| Teacher | Claude · Sonnet 5.5 · high | Codex · gpt-5.6-terra · high |
-| Chief | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
-| Implementer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
-| Standards Reviewer | Codex · gpt-5.6-terra · medium | Claude · Sonnet 5.5 · medium |
-| Spec Reviewer | Codex · gpt-5.6-sol · high | Claude · Opus 5.5 · high |
+| Writer | Claude · Sonnet 5.5 · high | Codex · GPT-6.1 Terra · high |
+| Designer | Claude · Opus 5.5 · medium | Codex · GPT-6.1-Sol · medium |
+| Teacher | Claude · Sonnet 5.5 · high | Codex · GPT-6.1 Terra · high |
+| Chief | Claude · Opus 5.5 · medium | Codex · GPT-6.1-Sol · medium |
+| Implementer | Claude · Opus 5.5 · medium | Codex · GPT-6.1-Sol · medium |
+| Standards Reviewer | Claude · Sonnet 5.6 · medium | Codex · GPT-6.1 Terra · medium |
+| Spec Reviewer | Claude · Sonnet 5.6 · high | Codex · GPT-6.1-Sol · high |
 
 Start every effort at the level above and raise it only with evidence from `retro`. Set each agent's monthly limit and per-reply cap after the first week of use.
 
