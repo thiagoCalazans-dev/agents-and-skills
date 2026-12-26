@@ -7,7 +7,7 @@ One card per agent: the text that goes into the agent's instructions on [Tucano]
 You talk only to the **Chief**, in your DM with it. It files your notes (start the message with "anota:"), triages, interviews you, writes the spec and runs the pipeline; it hands work to the other agents with `pedir`, and each piece of work comes back to it.
 
 - **Planning:** each message of yours opens a thread in the DM (set "Onde os agentes respondem" to "em threads"). An interview and its spec stay in that thread.
-- **Pipeline:** a routine calls the Chief every 15 to 20 minutes (about one CI run), outside threads. It picks the next tickets, one per free implementer, and merges through the gate. Each implementer sends its PR to its own reviewer.
+- **Pipeline:** a routine calls the Chief every 15 to 20 minutes (about one CI run), outside threads. It picks the next tickets, one per free implementer, and merges through the gate. Each implementer sends its PR to its own two reviewers at once, one for Standards and one for Spec, and a PR lands only with both approving.
 
 The tracker is the source of truth. Requests carry only pointers (`#83`, `PR #91`, a commit), which keeps them short and lets an agent resume after a session reset.
 
@@ -19,10 +19,11 @@ flowchart LR
   designer -->|"approved"| writer
   writer -->|"ready-for-agent"| chief
   chief -->|"implement"| implementer["Implementer (one or more)"]
-  implementer -->|"PR"| reviewer["its Reviewer"]
-  reviewer -->|"changes requested"| implementer
-  reviewer -->|"approved"| implementer
-  implementer -->|"PR approved"| chief
+  implementer -->|"PR"| standards["its Standards Reviewer"]
+  implementer -->|"PR"| spec["its Spec Reviewer"]
+  standards -->|"verdict"| implementer
+  spec -->|"verdict"| implementer
+  implementer -->|"both approved"| chief
   chief -->|"merge-gate"| merged(["merged"])
   chief -->|"last ticket of a spec"| writer
   writer -->|"docs PR"| docsreviewer["its docs Reviewer"]
@@ -39,11 +40,11 @@ flowchart LR
 | Teacher (outside the pipeline) | `teach`, `research` | [teacher.md](teacher.md) |
 | Chief | `chief-of-staff`, `merge-gate`, `autopilot`, `retro`, `journal`, `triage`, `grill-with-docs`, `research`, `to-spec` | [chief.md](chief.md) |
 | Implementer | `implement`, `tdd`, `diagnosing-bugs`, `pr`, `verify-app` | [implementer.md](implementer.md) |
-| Reviewer (one per implementer, one for the Writer's docs) | `code-review` | [reviewer.md](reviewer.md) |
+| Reviewer: Standards and Spec (two per implementer), and one for the Writer's docs | `code-review` | [reviewer.md](reviewer.md) |
 
 ## Models
 
-Each agent has a main model and a fallback from the other provider, which Tucano switches to when the main one fails or hits its limit. The Reviewer runs on the opposite provider from the Implementer, so the review brings a different view. The Writer has its own docs reviewer, on another provider than the Writer's; it can run on a cheaper model than the code reviewers.
+Each agent has a main model and a fallback from the other provider, which Tucano switches to when the main one fails or hits its limit. The two code reviewers run on the opposite provider from the Implementer, so the review brings a different view; the Spec Reviewer gets the strongest model, the Standards Reviewer a mid-tier one. The Writer has its own docs reviewer, a single one covering both axes, on another provider than the Writer's; it can run on a cheaper model than the code reviewers.
 
 | Agent | Main | Fallback |
 |---|---|---|
@@ -52,7 +53,8 @@ Each agent has a main model and a fallback from the other provider, which Tucano
 | Teacher | Claude · Sonnet 5.5 · high | Codex · gpt-5.6-terra · high |
 | Chief | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
 | Implementer | Claude · Opus 5.5 · medium | Codex · gpt-5.6-sol · medium |
-| Reviewer | Codex · gpt-5.6-sol · medium | Claude · Opus 5.5 · medium |
+| Standards Reviewer | Codex · gpt-5.6-terra · medium | Claude · Sonnet 5.5 · medium |
+| Spec Reviewer | Codex · gpt-5.6-sol · high | Claude · Opus 5.5 · high |
 
 Start every effort at the level above and raise it only with evidence from `retro`. Set each agent's monthly limit and per-reply cap after the first week of use.
 

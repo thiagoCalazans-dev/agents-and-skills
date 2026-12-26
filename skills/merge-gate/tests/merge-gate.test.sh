@@ -26,7 +26,17 @@ case "\$args" in
     ;;
   *compare*) echo 0 ;;
   *"/files"*) printf '%b\n' "\${FAKE_FILES:-modified\tsrc/app.go\t}" ;;
-  *"/comments"*) printf '<!-- REVIEWER-VERDICT -->\037Verdict: %s\037Commit: %s\037Round: 1/2\n' "\${FAKE_VERDICT:-approve}" "\${FAKE_COMMIT:-\${FAKE_HEAD:-$head_sha}}" ;;
+  *"/comments"*)
+    # One verdict per marker the gate asks for: FAKE_<AXIS>_VERDICT, FAKE_<AXIS>_COMMIT
+    # and FAKE_<AXIS>_MISSING override the shared FAKE_VERDICT and FAKE_COMMIT.
+    case "\$args" in
+      *"REVIEWER-VERDICT:standards"*) m='<!-- REVIEWER-VERDICT:standards -->' v=\${FAKE_STANDARDS_VERDICT:-} c=\${FAKE_STANDARDS_COMMIT:-} x=\${FAKE_STANDARDS_MISSING:-} ;;
+      *"REVIEWER-VERDICT:spec"*) m='<!-- REVIEWER-VERDICT:spec -->' v=\${FAKE_SPEC_VERDICT:-} c=\${FAKE_SPEC_COMMIT:-} x=\${FAKE_SPEC_MISSING:-} ;;
+      *) m='<!-- REVIEWER-VERDICT -->' v='' c='' x='' ;;
+    esac
+    [[ -n "\$x" ]] && exit 0
+    printf '%s\037Verdict: %s\037Commit: %s\037Round: 1/2\n' "\$m" "\${v:-\${FAKE_VERDICT:-approve}}" "\${c:-\${FAKE_COMMIT:-\${FAKE_HEAD:-$head_sha}}}"
+    ;;
   *) echo "fake gh: unexpected: \$args" >&2; exit 1 ;;
 esac
 FAKE
@@ -44,7 +54,11 @@ write_config() {
     [[ "${1:-}" == with-command-mode ]] && printf '```command-mode-risk\nrisk:high\n```\n'
     [[ "${2:-}" == with-locked ]] && printf '```command-mode-locked-paths\n^deploy/\n```\n'
     [[ "${3:-}" == with-docs ]] && printf '```docs-spec-labels\nspec\nto-docs\n```\n```docs-paths\n^docs/features/\n^GLOSSARY\\.md$\n```\n'
-    printf '```marker\n<!-- REVIEWER-VERDICT -->\n```\n'
+    if [[ "${4:-}" == one-marker ]]; then
+      printf '```marker\n<!-- REVIEWER-VERDICT -->\n```\n'
+    else
+      printf '```marker\n<!-- REVIEWER-VERDICT:standards -->\n<!-- REVIEWER-VERDICT:spec -->\n```\n'
+    fi
   } >"$tmp/repo/docs/agents/merge-gate.md"
 }
 git -C "$tmp/repo" init -q
@@ -72,6 +86,22 @@ expect() { local name=$1 code=$2 text=$3; shift 3; check "$name" "$code" "$text"
 check_mode() { local name=$1 code=$2 text=$3; shift 3; check "$name" "$code" "$text" mode_out "$@"; }
 set_window() { mkdir -p "$tmp/state" && printf '%s\n' "$1" >"$window"; }
 iso() { date -d "$1" -Iseconds; }
+
+# Two reviewers: one marker per axis, and every marker needs its own approve.
+write_config
+rm -f "$window"
+other=0123456789abcdef0123456789abcdef01234567
+expect "both axes approving the head clears" 0 "CLEARED: PR 42" FAKE_LABELS=risk:low
+expect "a Spec request-changes refuses even with Standards approving" 10 "<!-- REVIEWER-VERDICT:spec --> verdict: request-changes" FAKE_LABELS=risk:low FAKE_SPEC_VERDICT=request-changes
+expect "a Standards request-changes refuses even with Spec approving" 10 "<!-- REVIEWER-VERDICT:standards --> verdict: request-changes" FAKE_LABELS=risk:low FAKE_STANDARDS_VERDICT=request-changes
+expect "a missing Standards verdict refuses" 10 "no Reviewer verdict (<!-- REVIEWER-VERDICT:standards -->)" FAKE_LABELS=risk:low FAKE_STANDARDS_MISSING=1
+expect "a missing Spec verdict refuses" 10 "no Reviewer verdict (<!-- REVIEWER-VERDICT:spec -->)" FAKE_LABELS=risk:low FAKE_SPEC_MISSING=1
+expect "an approve on another commit for one axis refuses" 10 "<!-- REVIEWER-VERDICT:spec --> verdict is for another commit: $other" FAKE_LABELS=risk:low FAKE_SPEC_COMMIT=$other
+write_config "" "" with-docs
+expect "a docs PR also needs both axes" 10 "no Reviewer verdict (<!-- REVIEWER-VERDICT:spec -->)" FAKE_LABELS=spec,to-docs FAKE_SPEC_MISSING=1 FAKE_FILES='modified\tdocs/features/auth.md\t'
+write_config "" "" "" one-marker
+expect "a single marker (one reviewer) still clears" 0 "CLEARED: PR 42" FAKE_LABELS=risk:low
+expect "a single marker still refuses a request-changes" 10 "verdict: request-changes" FAKE_LABELS=risk:low FAKE_VERDICT=request-changes
 
 # The docs path: a spec waiting for docs, only docs paths, no risk label.
 write_config "" "" with-docs
@@ -245,6 +275,20 @@ expect "an approve on an earlier commit is carried when only the base came in" 0
   FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried"
 expect "the carried approve still clears the PR" 0 "CLEARED: PR 42" \
   FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried"
+expect "one axis on the head and the other carried clears" 0 "APPROVE CARRIED: ${a_carried:0:7} → ${head_carried:0:7}, diff igual (<!-- REVIEWER-VERDICT:spec -->)" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_SPEC_COMMIT="$a_carried"
+out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_SPEC_COMMIT="$a_carried")
+if [[ "$out" == *"REVIEWER-VERDICT:standards"* ]]; then
+  echo "FAIL the axis approved on the head prints no carried line"; failures=$((failures + 1))
+else
+  echo "ok   the axis approved on the head prints no carried line"
+fi
+out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried")
+if [[ $(grep -c "^APPROVE CARRIED:" <<<"$out") == 2 ]]; then
+  echo "ok   both axes carried print one line each"
+else
+  echo "FAIL both axes carried print one line each"; sed 's/^/     /' <<<"$out"; failures=$((failures + 1))
+fi
 out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried")
 if [[ "$out" == *"APPROVE CARRIED:"*"CLEARED:"* ]]; then
   echo "ok   the carried line comes before CLEARED"

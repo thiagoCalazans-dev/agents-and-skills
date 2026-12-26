@@ -1,11 +1,11 @@
 ---
 name: merge-gate
-description: Decide whether a PR can land without a human and, if so, merge it through the gate. Use when a PR has an approving verdict and the merge must be decided.
+description: Decide whether a PR can land without a human and, if so, merge it through the gate. Use when a PR has approving verdicts on both review axes and the merge must be decided.
 ---
 
 # Merge gate
 
-The gate is this skill's script, at `~/.claude/skills/merge-gate/scripts/merge-gate.sh` (or `~/.codex/skills/merge-gate/scripts/merge-gate.sh`, if only Codex has the skill). Below, `<gate>` means that full path. Always call it by the full path, from the repo root: `scripts/merge-gate.sh` alone points to the repo, not to this skill. The gate decides whether a merge may happen; it never merges. It reads the rules from `docs/agents/merge-gate.md`: required checks, sensitive paths, the risks that may land without a human, the command-mode blocks, the docs blocks, the verdict marker and the merge method. The main branch comes from the `main-branch` block of `docs/agents/commands.md`. Without those files, tell the user to run `setup-skills` and stop.
+The gate is this skill's script, at `~/.claude/skills/merge-gate/scripts/merge-gate.sh` (or `~/.codex/skills/merge-gate/scripts/merge-gate.sh`, if only Codex has the skill). Below, `<gate>` means that full path. Always call it by the full path, from the repo root: `scripts/merge-gate.sh` alone points to the repo, not to this skill. The gate decides whether a merge may happen; it never merges. It reads the rules from `docs/agents/merge-gate.md`: required checks, sensitive paths, the risks that may land without a human, the command-mode blocks, the docs blocks, the verdict markers (one per review axis) and the merge method. The main branch comes from the `main-branch` block of `docs/agents/commands.md`. Without those files, tell the user to run `setup-skills` and stop.
 
 The script clears a PR only when all of this holds:
 
@@ -13,7 +13,7 @@ The script clears a PR only when all of this holds:
 - it closes exactly one ticket, open, with a risk listed in `auto-merge-risk` (or in `command-mode-risk` while the command-mode window is open), and the ticket wasn't edited after the PR was opened. **Docs PRs:** when `merge-gate.md` has the optional `docs-spec-labels` and `docs-paths` blocks, a PR that closes exactly one open issue carrying every label in `docs-spec-labels` (a spec waiting for docs) needs no risk label, but every file it touches must match `docs-paths`; the gate then prints `DOCS: closes spec #<n>…` before `CLEARED`. Merging it closes the spec;
 - the required checks are green on the latest commit;
 - no file in the diff matches a sensitive path (unless the command-mode window is open and the path is not locked), and no test was removed;
-- the Reviewer's latest verdict is `approve` on the latest commit, or on an earlier commit the gate can carry: every commit after it is a merge of exactly two parents whose second parent is the base branch, and the PR diff is the same in both, by patch-id (compared verbatim: a change in whitespace or indentation counts, so a reindent after the approve needs a new one). The gate then prints, before `CLEARED`, `APPROVE CARRIED: <sha7> → <sha7>, diff igual`. Any failure to compute it (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
+- for **every** marker in the `marker` block (one per review axis: Standards and Spec), that marker's latest verdict is `approve` on the latest commit, or on an earlier commit the gate can carry, each axis on its own; a marker with no verdict refuses. The carry rule: every commit after it is a merge of exactly two parents whose second parent is the base branch, and the PR diff is the same in both, by patch-id (compared verbatim: a change in whitespace or indentation counts, so a reindent after the approve needs a new one). The gate then prints, before `CLEARED`, `APPROVE CARRIED: <sha7> → <sha7>, diff igual (<marker>)`, one line per carried axis. Any failure to compute it (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
 
 ## Command mode
 
@@ -38,19 +38,19 @@ Run `<gate> <PR>` from the repo root.
 
 ## 2. Judge
 
-With the gate cleared, still judge. Read the verdict, the ticket and the diff (`gh pr diff`). Your judgement can only **tighten** the decision: call the human with the gate cleared, never merge with it refusing.
+With the gate cleared, still judge. Read both verdicts, the ticket and the diff (`gh pr diff`). Your judgement can only **tighten** the decision: call the human with the gate cleared, never merge with it refusing.
 
 End in `call the human` when:
 
 - the diff strays outside the ticket's scope;
-- the evidence on the PR doesn't show what the verdict claims;
+- the evidence on the PR doesn't show what a verdict claims;
 - a visual change touches many screens or changes the visual identity, not just what the ticket asks;
 - a test was weakened to pass, or an existing test changed without its reason in the PR's "Changed tests" section;
 - an acceptance criterion needs validation by a human or a real external service.
 
 ## 3. Pending reviewer findings
 
-Before any merge, read the Reviewer's latest verdict on the PR (and its earlier comments) for findings still pending: suggestions, smells, judgement calls or any point not yet resolved. If there is **at least one**, the merge **always waits for the human's answer**, even when the gate is cleared, the verdict is `approve`, CI is green and the risk is `risk:low` or `risk:medium`. Silence, a green CI, an approval or a low risk never count as authorization.
+Before any merge, read **both** reviewers' latest verdicts on the PR, Standards and Spec (one per marker), and their earlier comments, for findings still pending: suggestions, smells, judgement calls or any point not yet resolved. If there is **at least one**, the merge **always waits for the human's answer**, even when the gate is cleared, the verdict is `approve`, CI is green and the risk is `risk:low` or `risk:medium`. Silence, a green CI, an approval or a low risk never count as authorization.
 
 1. Present **all** pending findings to the human, none left out, each with its file/hunk and axis (Standards or Spec).
 2. Ask with your harness's question tool (`ask_user`, `AskUserQuestion` or similar; in plain text if there is none). The question goes to the human; **stop until the answer arrives**. Options:
@@ -63,7 +63,7 @@ With no pending findings, skip this step. While the `autopilot` skill drives the
 
 ## 4. Merge
 
-1. Comment on the PR with the gate's result (including every `COMMAND MODE:` line and the `APPROVE CARRIED:` line, if any) and one paragraph of your judgement and, if there were pending findings, the human's choice.
+1. Comment on the PR with the gate's result (including every `COMMAND MODE:` and `APPROVE CARRIED:` line, if any) and one paragraph of your judgement and, if there were pending findings, the human's choice.
 2. Run the gate again and the merge in **one command line**, joined by `&&`:
 
    ```bash
