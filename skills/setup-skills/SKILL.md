@@ -58,6 +58,9 @@ Summarise what's present and what's missing. Then take the sections in order: on
 
 Then offer the findings policy, `ask` first: the human answers every pending finding before a merge, or `fix` sends Standards findings back to the implementer without asking.
 
+Then offer the **PR evidence** job, recommended on GitHub with CI: it fails a PR whose body lacks the `pr` skill's Evidence (a filled-in Before and After), ticks an acceptance criterion without its proof (a test or command in backticks, a link or an image), or leaves one unticked without "not verifiable: <reason>". On a yes, copy the `pr` skill's `scripts/check-pr-evidence.sh` to `.github/scripts/check-pr-evidence.sh`, write `.github/workflows/pr-evidence.yml` from [pr-evidence.yml](pr-evidence.yml), and add `PR evidence` to the `checks` block. Re-running this skill refreshes the copy. A draft and a `to-docs` PR pass the job without the check, inside its step (the merge gate refuses a skipped job); it runs again when the PR leaves draft or its body is edited.
+For the first installation, land the validator on the base branch before enabling the workflow. The job reads its script from the base SHA.
+
 **G. Evidence.** Ask the level, recommendation first:
 - **No UI:** `none`. Tests are enough.
 - **UI and flow scripts found:** `journeys`. Confirm the Start, Check, Run and Clean up commands, the evidence folder and the flow map. With no map, propose creating it later, in its own spec.
