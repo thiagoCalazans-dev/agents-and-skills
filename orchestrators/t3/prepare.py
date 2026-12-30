@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 PORTS = (5440, 8090, 5173, 18080, 18081, 15173, 15432, 25440, 28090, 28091, 25173)
-OFFSETS = range(700, 2000, 100)
+OFFSETS = range(800, 2000, 100)
 
 
 def allocate(reserved, listening):
