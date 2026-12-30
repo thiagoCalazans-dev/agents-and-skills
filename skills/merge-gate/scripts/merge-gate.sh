@@ -21,6 +21,9 @@
 # rules and the CI plus any path in command-mode-locked-paths, which never land
 # without a human; every other check holds, and the window is read again right
 # before clearing, so one that closed meanwhile refuses.
+# The optional findings-policy block (fix or ask, default ask) only tells the
+# agent what to do with the Reviewer's pending findings; it never clears or
+# refuses a PR. The gate checks its value and prints it before clearing.
 # The main branch comes from the main-branch block of docs/agents/commands.md.
 set -uo pipefail
 
@@ -69,12 +72,19 @@ while IFS= read -r pattern; do
 done < <(block command-mode-locked-paths)
 mapfile -t markers < <(block marker)
 method=$(block merge-method | head -1)
+findings_policy=$(block findings-policy | head -1)
+findings_policy=${findings_policy:-ask}
 method="${method:-merge}"
 main_branch=$(block main-branch "$commands" | head -1)
 
 ((${#required_checks[@]} > 0)) || fail "empty 'checks' block in $config"
 ((${#auto_risk[@]} > 0)) || fail "empty 'auto-merge-risk' block in $config"
 ((${#markers[@]} > 0)) || fail "empty 'marker' block in $config"
+if [[ $(printf '%s\n' "${markers[@]}" | sort -u | wc -l) -ne ${#markers[@]} ]]; then
+  fail "duplicate verdict marker in $config"
+fi
+[[ "$findings_policy" == fix || "$findings_policy" == ask ]] ||
+  fail "invalid 'findings-policy' block in $config: $findings_policy (use fix or ask)"
 [[ -n "$main_branch" ]] || fail "empty 'main-branch' block in $commands"
 [[ "$method" =~ ^(merge|squash|rebase)$ ]] || fail "invalid merge-method: $method"
 
@@ -231,7 +241,7 @@ latest_verdict() {
   local marker_json
   marker_json=$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')
   gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" \
-    --jq ".[] | select(.body | contains(\"$marker_json\")) | .body | gsub(\"\\r\"; \"\") | gsub(\"\\n\"; \"\\u001f\")" |
+    --jq ".[] | select(.body | gsub(\"\\r\"; \"\") | split(\"\\n\")[0] == \"$marker_json\") | .body | gsub(\"\\r\"; \"\") | gsub(\"\\n\"; \"\\u001f\")" |
     tail -1 | tr '\037' '\n'
 }
 opinion=""
@@ -374,5 +384,6 @@ fi
 if [[ -n "${docs_spec:-}" ]]; then
   echo "DOCS: closes spec #$ticket, waiting for docs; only docs paths, no risk label needed"
 fi
+echo "FINDINGS POLICY: $findings_policy"
 echo "CLEARED: PR $pr at $head"
 echo "MERGE WITH: gh pr merge $pr --$method --match-head-commit $head"
