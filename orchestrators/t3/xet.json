@@ -1,0 +1,12 @@
+{
+  "repository": "gcaspp-labs/xet",
+  "base": "develop",
+  "isolation": {
+    "chief": "shared",
+    "routine": "shared",
+    "implementer": "worktree",
+    "designer": "worktree",
+    "reviewer": "shared",
+    "teacher": "shared"
+  }
+}

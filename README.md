@@ -41,3 +41,7 @@ Most skills are built on [mattpocock/skills](https://github.com/mattpocock/skill
 ## License
 
 [MIT](LICENSE).
+
+## T3 Code
+
+The [supervised T3 adapter](orchestrators/t3/README.md) uses the same skills and creates isolated worktrees on demand. Its local planner can run alongside the Tucano configuration. Give only one coordinator control of a project at a time.
