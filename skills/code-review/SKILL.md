@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review a PR, or the changes since a fixed point (commit, branch, tag), along two axes: Standards (does it follow the repo's documented standards?) and Spec (does it do what the ticket and spec asked?). Depth follows risk. On a PR, it posts the verdict there. Use to review a PR, a branch, work in progress, or \"since X\"."
+description: "Review a PR, or the changes since a fixed point (commit, branch, tag), along one axis the caller picks: Standards (does it follow the repo's documented standards?) or Spec (does it do what the ticket and spec asked?), or both in sequence. On a PR, it posts that axis's verdict there, with its own marker and rounds. Use to review a PR, a branch, work in progress, or \"since X\"."
 ---
 
 Two-axis review:
@@ -10,16 +10,20 @@ Two-axis review:
 
 The axes stay separate because one can pass while the other fails: spotless code that does the wrong thing, or code that does what was asked but breaks the conventions. Reviewing both together lets one hide the other.
 
+**One axis per run.** Whoever invokes the skill names the axis: `standards`, `spec` or `both`. On a code PR, the two axes run in parallel, one run of this skill each, in separate contexts; both axes always run, at any risk, `risk:low` included. `both` runs the two axes one after the other, Spec first, each in a separate pass with its own brief: for a single reviewer covering both (a docs PR) and for the no-PR mode. If the axis isn't named, ask; without a PR, assume `both`. This skill dispatches no sub-agents.
+
+**Your marker.** The `marker` block of `merge-gate.md` holds one marker per line, one per axis: yours is the one ending in `:<axis> -->` (`<!-- REVIEWER-VERDICT:standards -->`, `<!-- REVIEWER-VERDICT:spec -->`). With `both`, you post one verdict per marker. A block with a single marker (an older setup, one reviewer): run `both` and post one verdict, with both reports, under that marker.
+
 Read the configuration in `docs/agents/` if it exists: `issue-tracker.md`, `labels.md`, `domain.md` and `merge-gate.md`.
 
 ## 1. Pin the target
 
-- **PR:** the PR is the target. Note its head commit (`headRefOid`); the fixed point is the PR's base. Check whether one of your verdicts is already there, the comment carrying the marker from `merge-gate.md`:
+- **PR:** the PR is the target. Note its head commit (`headRefOid`); the fixed point is the PR's base. Check whether a verdict of your axis is already there, the comment carrying your marker. The other axis's verdicts don't count here: each axis has its own history and rounds.
   - **First review:** the diff is `git diff <base>...<head>`.
-  - **Re-review:** the diff is only the new part, `git diff <commit of the last verdict>..<head>`. The round is the number of earlier `request-changes` verdicts plus one.
+  - **Re-review:** the diff is only the new part, `git diff <commit of your axis's last verdict>..<head>`. The round is the number of earlier `request-changes` verdicts of your axis plus one. An axis that approved and is called again (the other axis sent the PR back) re-reviews only the new part.
 - **No PR:** the fixed point is whatever the user said (SHA, branch, tag, `main`, `HEAD~5`…). If they didn't say, ask. The diff is `git diff <fixed point>...HEAD`.
 
-Confirm the fixed point resolves (`git rev-parse`) and the diff is non-empty. A bad target should fail here, not inside two sub-agents.
+Confirm the fixed point resolves (`git rev-parse`) and the diff is non-empty. A bad target should fail here, before any review.
 
 ## 2. Gather the sources
 
@@ -30,9 +34,9 @@ Confirm the fixed point resolves (`git rev-parse`) and the diff is non-empty. A 
 3. the `docs/features/` rules of the features touched, following `docs/agents/domain.md`;
 4. the `verify-app` evidence on the PR: read the summary (the flow table, what wasn't proved and the log errors). Open the screenshots only when the ticket has a `Design` section, to compare them with the approved ones.
 
-With none, the Spec axis is skipped and the verdict says "no spec available".
+With none, the Spec axis has nothing to check: its verdict is `approve` and says "no spec available".
 
-**Standards:** every file documenting how code should be written: `CODING_STANDARDS.md`, `CONTRIBUTING.md` and the rules in `AGENTS.md`. Plus the **smell baseline** below, which applies even when the repo documents nothing:
+**Standards:** every file documenting how code should be written (the Standards axis reads these; the Spec axis may skip them): `CODING_STANDARDS.md`, `CONTRIBUTING.md` and the rules in `AGENTS.md`. Plus the **smell baseline** below, which applies even when the repo documents nothing:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
 - **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Skip anything tooling already enforces.
@@ -56,53 +60,46 @@ Baseline (Fowler, _Refactoring_, ch. 3). Each reads what it is → how to fix:
 
 **Changed tests (a finding, never a smell):** every existing test whose assertions, expected values or skip/only status changed in the diff, or that was deleted, must be justified by a behaviour the ticket or spec explicitly changes, and listed in the PR's "Changed tests" section. A changed test without both is a Spec finding that sends the PR back.
 
-## 3. Review at the depth of the risk
+## 3. Review your axis
 
-Read the ticket's risk role (`labels.md`):
+Run the brief of your axis on the diff, reading the whole files the hunks touch when the hunk alone doesn't settle it. The ticket's risk changes nothing here: every axis runs in full at every risk.
 
-- **`risk:low`:** a single pass, both axes in one context, on your own model. Still write the two reports separately.
-- **`risk:medium`, `risk:high` or no risk:** two sub-agents in parallel, each with a fresh context, and you aggregate the reports they return:
-  - **Spec:** the strongest model available, at high effort. It is the judgement axis.
-  - **Standards:** a mid-tier model, at medium effort. It is the more mechanical axis.
+**Standards brief** (with the standards files found and the baseline above): "Report, per file/hunk, (a) every violation of a documented standard, citing the file and the rule; (b) every baseline smell, naming it and quoting the hunk. Separate hard violations from judgement calls: documented standards can be hard, smells are always judgement calls, and a repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
-**Standards sub-agent prompt:**
-- the diff command and commit list;
-- the standards files found and **the baseline pasted in full** (it has no other access to it);
-- the brief: "Report, per file/hunk, (a) every violation of a documented standard, citing the file and the rule; (b) every baseline smell, naming it and quoting the hunk. Separate hard violations from judgement calls: documented standards can be hard, smells are always judgement calls, and a repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
+**Spec brief** (with the commit list and the spec sources): "Report (a) requirements asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but wrongly; (d) acceptance criteria whose evidence on the PR doesn't show what they ask. Quote the spec line for each finding. Under 400 words."
 
-**Spec sub-agent prompt:**
-- the diff command, commit list and spec sources (contents or paths);
-- the brief: "Report (a) requirements asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but wrongly; (d) acceptance criteria whose evidence on the PR doesn't show what they ask. Quote the spec line for each finding. Under 400 words."
+The "Docs of a ticket without a spec" and "Changed tests" rules above belong to the Spec axis.
 
-On a re-review, both also get the findings already posted, told not to repeat them and to check whether they were resolved.
+On a re-review, read your axis's findings already posted: don't repeat them, and say whether each was resolved.
 
-If you can't dispatch sub-agents, run the two axes yourself, in two separate passes with the same briefs, Spec first, and say so in the verdict.
+With `both`, run Spec first, then Standards, as two separate passes: finish one report before starting the other, and don't let a finding of one shape the other.
 
 ## 4. Decide the verdict
 
-Present the reports under `## Standards` and `## Spec`, verbatim or lightly cleaned. **Don't merge or rerank findings across axes.** End with one line: the total findings per axis and the worst within each.
+Present your axis's report under its heading (`## Standards` or `## Spec`). With `both`, each axis gets its own verdict: **don't merge or rerank findings across axes**. End each report with one line: the total findings and the worst one.
 
-- **`request-changes`** on any hard violation of a documented standard, any Spec finding of type (a), (c) or (d), or scope creep (b) that changes behaviour.
+- **`request-changes`**, Standards axis: any hard violation of a documented standard.
+- **`request-changes`**, Spec axis: any finding of type (a), (c) or (d), or scope creep (b) that changes behaviour.
 - **`approve`** otherwise. Smells and suggestions go in the verdict but never send the PR back on their own.
 - A mechanical finding that recurs across PRs is noted as a "lint-rule candidate", for `retro`.
 
 ## 5. Post the verdict
 
-**On a PR**, comment on it:
+**On a PR**, comment on it, one comment per axis reviewed:
 
 ```
-<marker from merge-gate.md>
+<your axis's marker from merge-gate.md>
 Verdict: approve | request-changes
 Commit: <reviewed head sha>
 Round: <n>/2
 
-## Standards
-...
-## Spec
+## Standards | ## Spec
 ...
 ```
 
-**Without a PR**, just reply with the reports and the verdict.
+Never post or edit the other axis's verdict, except with `both`, where you post both.
+
+**Without a PR**, just reply with the two reports (`## Standards` and `## Spec`) and a verdict for each.
 
 ## Output
 
@@ -110,9 +107,11 @@ The last line of the reply is **exactly one** of these results:
 
 | Result | What the PR holds |
 |---|---|
-| `approved PR #<PR>` | verdict `approve` on the latest commit |
-| `changes requested PR #<PR> (<n>/2)` | verdict `request-changes` |
-| `rounds exhausted PR #<PR>` | a third round would still send it back: `request-changes` with "Round: 3/2", asking for a human |
+| `approved PR #<PR>` | your axis's verdict `approve` on the latest commit (with `both`: both axes approve) |
+| `changes requested PR #<PR> (<n>/2)` | your axis's verdict `request-changes` (with `both`: at least one axis; `<n>` is the higher round) |
+| `rounds exhausted PR #<PR>` | a third round of your axis would still send it back: `request-changes` with "Round: 3/2", asking for a human |
 | `reviewed` | no PR: the reports in the reply |
+
+On a PR, start the reply with the axis reviewed (`Standards`, `Spec` or `both`), so whoever gets it back knows which reviewer answered.
 
 This skill doesn't fix the code, doesn't merge and doesn't call anyone: the next step belongs to whoever invoked it.
