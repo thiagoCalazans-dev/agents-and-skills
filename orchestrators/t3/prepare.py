@@ -1,6 +1,7 @@
 import fcntl
 import os
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -17,7 +18,7 @@ def allocate(reserved, listening):
     raise ValueError("Sem portas livres. Aguarde a liberação de uma worktree.")
 
 
-def read_offset(path):
+def read_reservation(path):
     if path.is_symlink():
         raise ValueError(f"Arquivo de portas simbólico em {path.parent}")
     if not path.exists():
@@ -26,7 +27,28 @@ def read_offset(path):
               if s.startswith("XET_PORT_OFFSET=")]
     if len(values) != 1 or not values[0].isdigit():
         raise ValueError(f"Offset inválido em {path.parent}")
-    return int(values[0])
+    slots = [s.split("=", 1)[1] for s in path.read_text().splitlines()
+             if s.startswith("XET_SLOT=")]
+    if len(slots) != 1 or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", slots[0]):
+        raise ValueError(f"Slot inválido em {path.parent}")
+    offset = int(values[0])
+    if offset not in range(100, 2000, 100):
+        raise ValueError(f"Offset fora da faixa em {path.parent}")
+    return offset, slots[0]
+
+
+def reservations(paths):
+    offsets, slots = set(), set()
+    for path in paths:
+        entry = read_reservation(path)
+        if entry is None:
+            continue
+        offset, slot = entry
+        if offset in offsets or slot in slots:
+            raise ValueError(f"Offset ou slot repetido em {path.parent}")
+        offsets.add(offset)
+        slots.add(slot)
+    return offsets, slots
 
 
 def setup():
@@ -48,17 +70,18 @@ def setup():
         if root not in roots:
             raise ValueError("Pasta fora da lista de worktrees.")
         path = root / ".env.ports"
-        reserved = {read_offset(r / path.name) for r in roots if r != root}
-        offset = read_offset(path)
-        if offset is not None:
-            if offset in reserved:
-                raise ValueError("Offset em uso por outra pasta.")
+        reserved, slots = reservations(r / path.name for r in roots)
+        entry = read_reservation(path)
+        if entry is not None:
+            offset, slot = entry
             print(f"Configuração preservada em {root}, offset {offset}")
             return
         addresses = subprocess.check_output(["ss", "-H", "-ltn"], text=True)
         listening = {int(row.split()[3].rsplit(":", 1)[1]) for row in addresses.splitlines()}
         offset = allocate(reserved, listening)
         slot = "t3-" + secrets.token_hex(6)
+        while slot in slots:
+            slot = "t3-" + secrets.token_hex(6)
         with tempfile.NamedTemporaryFile(dir=root, mode="w", delete=False) as tmp:
             tmp.write(f"XET_SLOT={slot}\nXET_PORT_OFFSET={offset}\nE2E_WORKERS=2\n")
         try:

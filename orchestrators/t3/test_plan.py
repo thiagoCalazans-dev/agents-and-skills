@@ -1,6 +1,8 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from plan import choose, PROJECT, TEAM, capacity
-from prepare import allocate, OFFSETS, PORTS
+from prepare import allocate, OFFSETS, PORTS, reservations
 
 
 class Routing(unittest.TestCase):
@@ -60,3 +62,16 @@ class Routing(unittest.TestCase):
         self.assertEqual(capacity(4095, 1, 10, 90, False), 0)
         self.assertEqual(capacity(8192, 1, 10, 19, False), 0)
         self.assertEqual(capacity(8192, 1, 10, 90, True), 0)
+
+    def test_existing_slots(self):
+        with TemporaryDirectory() as tmp:
+            a, b = Path(tmp) / "a", Path(tmp) / "b"
+            a.write_text("XET_SLOT=ana\nXET_PORT_OFFSET=300\n")
+            self.assertEqual(reservations([a, b]), ({300}, {"ana"}))
+            for value in ("", "XET_SLOT=ana", "XET_SLOT=x\nXET_SLOT=y", "XET_SLOT=bad slot"):
+                b.write_text(value + "\nXET_PORT_OFFSET=700\n")
+                with self.assertRaises(ValueError):
+                    reservations([a, b])
+            b.write_text("XET_SLOT=t3-new\nXET_PORT_OFFSET=300\n")
+            with self.assertRaises(ValueError):
+                reservations([a, b])

@@ -11,3 +11,7 @@ Cada filho lê AGENTS.md, a configuração do projeto e a skill indicada. Em wor
 | Teacher | Solicitação direta via teach e research, na pasta de aprendizado. | Devolva a resposta fora do fluxo de tickets. |
 
 Para revisar, indique em --author o provedor que escreveu a mudança. Se houve vários, exclua os demais com --exhausted. Sem autoria conhecida, pare. Use uma nova delegação por revisão com o pedido original, achados anteriores e objeções. Mudanças solicitadas voltam ao autor. Rodadas esgotadas ou dúvidas sem resposta exigem decisão humana. Aprovação retorna ao Chief para nova leitura do tracker e da trava. A spec fecha somente com o merge do PR documental.
+
+## Correção de QA
+
+Quando só o QA falhar, confira no PR o resultado publicado para o SHA atual e reproduza o caso contra o critério de aceite. Se o critério for ambíguo, pare e consulte a pessoa. Com falha confirmada, siga as etapas de correção de implement a partir da atualização da branch, usando a evidência de QA como entrada dessa rota específica do T3. Preserve os testes existentes, acrescente a cobertura do caso e corrija somente o comportamento acordado. Publique a evidência atualizada e solicite nova revisão e QA no novo SHA. Falha de ambiente não autoriza alteração de produto.
