@@ -2,7 +2,7 @@
 
 What `merge-gate` checks before a merge without a human, and how to classify each ticket's risk. When in doubt, the gate calls the human.
 
-The `merge-gate` script reads the **named code blocks** in this file (`checks`, `sensitive-paths`, `auto-merge-risk`, `marker`, `merge-method` and, optionally, `command-mode-risk`, `command-mode-locked-paths`, `docs-spec-labels` and `docs-paths`). Edit the blocks' contents, but keep their names.
+The `merge-gate` script reads the **named code blocks** in this file (`checks`, `sensitive-paths`, `auto-merge-risk`, `marker`, `merge-method` and, optionally, `command-mode-risk`, `command-mode-locked-paths`, `docs-spec-labels`, `docs-paths` and `findings-policy`). Edit the blocks' contents, but keep their names.
 
 ## Required checks
 
@@ -63,6 +63,12 @@ Optional, both or neither: the docs PR of a finished spec (the `to-docs` skill) 
 ```
 
 ```docs-paths
+```
+
+Optional: what the merge does with the Reviewer's pending findings (suggestions left on an `approve`). `ask` (the default, also without the block) asks the human before every merge that has them. `fix` sends them back to the implementer to fix on the same PR, gets a new review and runs the gate again; the human is asked only when a pending finding is on the Spec axis (the Reviewer reads the ticket or spec differently from the diff) or findings remain after that one round.
+
+```findings-policy
+ask
 ```
 
 Merge method (`merge`, `squash` or `rebase`):

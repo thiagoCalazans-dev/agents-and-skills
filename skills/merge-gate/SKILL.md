@@ -5,7 +5,7 @@ description: Decide whether a PR can land without a human and, if so, merge it t
 
 # Merge gate
 
-The gate is this skill's script, at `~/.claude/skills/merge-gate/scripts/merge-gate.sh` (or `~/.codex/skills/merge-gate/scripts/merge-gate.sh`, if only Codex has the skill). Below, `<gate>` means that full path. Always call it by the full path, from the repo root: `scripts/merge-gate.sh` alone points to the repo, not to this skill. The gate decides whether a merge may happen; it never merges. It reads the rules from `docs/agents/merge-gate.md`: required checks, sensitive paths, the risks that may land without a human, the command-mode blocks, the docs blocks, the verdict marker and the merge method. The main branch comes from the `main-branch` block of `docs/agents/commands.md`. Without those files, tell the user to run `setup-skills` and stop.
+The gate is this skill's script, at `~/.claude/skills/merge-gate/scripts/merge-gate.sh` (or `~/.codex/skills/merge-gate/scripts/merge-gate.sh`, if only Codex has the skill). Below, `<gate>` means that full path. Always call it by the full path, from the repo root: `scripts/merge-gate.sh` alone points to the repo, not to this skill. The gate decides whether a merge may happen; it never merges. It reads the rules from `docs/agents/merge-gate.md`: required checks, sensitive paths, the risks that may land without a human, the command-mode blocks, the docs blocks, the findings policy, the verdict marker and the merge method. The main branch comes from the `main-branch` block of `docs/agents/commands.md`. Without those files, tell the user to run `setup-skills` and stop.
 
 The script clears a PR only when all of this holds:
 
@@ -50,7 +50,17 @@ End in `call the human` when:
 
 ## 3. Pending reviewer findings
 
-Before any merge, read the Reviewer's latest verdict on the PR (and its earlier comments) for findings still pending: suggestions, smells, judgement calls or any point not yet resolved. If there is **at least one**, the merge **always waits for the human's answer**, even when the gate is cleared, the verdict is `approve`, CI is green and the risk is `risk:low` or `risk:medium`. Silence, a green CI, an approval or a low risk never count as authorization.
+Before any merge, read the Reviewer's latest verdict on the PR (and its earlier comments) for findings still pending: suggestions, smells, judgement calls or any point not yet resolved. With none, skip this step. While the `autopilot` skill drives the pipeline with the window open, it handles pending findings instead (its step 3).
+
+Silence, a green CI, an approval or a low risk never count as authorization. The cleared gate printed `FINDINGS POLICY: fix` or `FINDINGS POLICY: ask` (the optional `findings-policy` block of `merge-gate.md`; `ask` without it). Follow **fix** only when all of this holds; otherwise follow **ask**:
+
+- the policy is `fix`;
+- every pending finding is on the Standards axis. A Spec finding means the Reviewer reads the ticket or spec differently from the diff: that is the human's call;
+- the PR has no comment starting with `Findings sent back:` yet. One fix round per PR; findings still pending after it go to the human.
+
+**fix:** don't merge. Comment on the PR, starting with `Findings sent back:`, listing every pending finding with its file/hunk. End in `fix findings PR #<PR>`. The implementer fixes them on the PR, the Reviewer reviews again, and the new approve comes back to this skill from step 1.
+
+**ask:** the merge waits for the human's answer, even when the gate is cleared, the verdict is `approve`, CI is green and the risk is `risk:low` or `risk:medium`.
 
 1. Present **all** pending findings to the human, none left out, each with its file/hunk and axis (Standards or Spec).
 2. Ask with your harness's question tool (`ask_user`, `AskUserQuestion` or similar; in plain text if there is none). The question goes to the human; **stop until the answer arrives**. Options:
@@ -58,8 +68,6 @@ Before any merge, read the Reviewer's latest verdict on the PR (and its earlier 
    - **Merge and open a task:** open a ticket recording every pending finding verbatim, with a link to the PR and the verdict, following `docs/agents/issue-tracker.md` and `docs/agents/labels.md` (a new ticket starts in triage). Confirm the ticket exists, then go to step 4. Mention it in the PR comment.
    - **Resolve before merging:** do not merge. End in `call the human PR #<PR>: findings to resolve before merge`, listing them.
 3. The answer only settles the findings. It never bypasses the gate: a gate that refuses (exit 10 or 11), a risk the gate does not clear, a sensitive path it does not clear or any other restriction above still stops the merge. If the PR gets a new commit, read the findings again.
-
-With no pending findings, skip this step. While the `autopilot` skill drives the pipeline with the window open, it handles pending findings instead (its step 3).
 
 ## 4. Merge
 
@@ -82,6 +90,7 @@ The last line of the reply is **exactly one** of these results:
 | Result | What the PR holds |
 |---|---|
 | `merged PR #<PR>` | a comment with the decision; PR merged; the main branch's CI green |
+| `fix findings PR #<PR>` | a `Findings sent back:` comment listing the pending findings; PR not merged |
 | `call the human PR #<PR>: <reasons>` | a comment with the gate's or the judgement's reasons |
 | `waiting for CI PR #<PR>` | nothing; run again once the checks finish |
 | `error PR #<PR>: <message>` | nothing |
