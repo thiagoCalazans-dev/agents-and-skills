@@ -58,7 +58,7 @@ Silence, a green CI, an approval or a low risk never count as authorization. The
 - every pending finding is on the Standards axis. A Spec finding means the Reviewer reads the ticket or spec differently from the diff: that is the human's call;
 - the PR has no comment starting with `Findings sent back:` yet. One fix round per PR; findings still pending after it go to the human.
 
-**fix:** don't merge. Comment on the PR, starting with `Findings sent back:`, listing every pending finding with its file/hunk. End in `fix findings PR #<PR>`. The implementer fixes them on the PR, the reviewers (and QA, when configured) review the new commit, and the new approve comes back to this skill from step 1.
+**fix:** don't merge. Comment on the PR, starting with `Findings sent back:`, listing every pending finding with its file/hunk. End in `fix findings PR #<PR>`. The implementer fixes them on the PR, the reviewers review the new commit, and when the `marker` block has the QA marker the new commit needs a new QA verdict, or a new waiver from the coordinator when QA does not apply; the new approve comes back to this skill from step 1.
 
 **ask:** the merge waits for the human's answer, even when the gate is cleared, the verdict is `approve`, CI is green and the risk is `risk:low` or `risk:medium`.
 

@@ -83,7 +83,7 @@ End in `PR opened #<PR>`.
    - at least one verdict requests changes on the latest commit;
    - all required verdicts approve and a `Findings sent back:` comment is newer than the latest commit. Approvals can be carried over base-only merges by the gate. In this case fix only the findings listed in that comment.
 2. Check out the PR branch and update it. If the main branch has moved on, bring it in with `git merge origin/<main branch>`.
-3. For requested changes, fix the findings of every `request-changes` verdict on the latest commit, from any marker, and only those, in one round: the reviewers, and QA when configured, then review the new commit again. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
+3. For requested changes, fix the findings of every `request-changes` verdict on the latest commit, from any marker, and only those, in one round: the reviewers review the new commit again, and when the `marker` block has the QA marker the new commit needs a new QA verdict, or a new waiver from the coordinator when QA does not apply; a QA approve from before does not cover a diff changed by the fix. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
 4. Validate as in step 4 and push the commits.
 5. Comment on the PR what changed, finding by finding, naming each finding's axis.
 
