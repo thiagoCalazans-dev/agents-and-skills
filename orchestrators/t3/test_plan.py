@@ -37,13 +37,13 @@ class Routing(unittest.TestCase):
         self.assertEqual(PROJECT["isolation"]["reviewer"], "shared")
 
     def test_reservations(self):
-        self.assertEqual(allocate({700}, {5173 + 800}), 900)
-        self.assertEqual(allocate(set(), set()), 700)
+        self.assertEqual(allocate({800}, {5173 + 900}), 1000)
+        self.assertEqual(allocate(set(), set()), 800)
         with self.assertRaises(ValueError):
             allocate(set(OFFSETS), set())
 
     def test_port_ranges(self):
-        ports = [port + n for n in [*range(0, 700, 100), *OFFSETS] for port in PORTS]
+        ports = [port + n for n in [*range(0, 800, 100), *OFFSETS] for port in PORTS]
         self.assertEqual(len(ports), len(set(ports)))
 
     def test_qa(self):
