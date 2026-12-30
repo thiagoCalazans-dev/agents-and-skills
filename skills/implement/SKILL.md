@@ -57,10 +57,11 @@ Done when every area target is loaded and you can say, for every acceptance crit
 
 ## 4. Validate
 
-1. With `docs/agents/areas.md`, run `areas.sh` with no arguments: it matches the real diff. Load any target step 2 (Areas) missed before going on.
-2. Run the lint, tests and other checks `commands.md` lists for before the PR (all of them, if it doesn't say which). Everything must pass, without disabling rules or skipping tests. When filtering output, start the command with `set -o pipefail`. The full suite `commands.md` leaves to CI runs there; a red CI comes back to you in CI fix mode.
-3. Walk every acceptance criterion and record its evidence: the test, the command and its output.
-4. **Evidence:** if the ticket has UI or the risk is `risk:medium` or `risk:high`, use the `verify-app` skill. On `failed`, fix and verify again; a flow you can't get to pass goes into the PR as "not verified". With `risk:low` and no UI, skip it.
+With `docs/agents/areas.md`, run `areas.sh` with no arguments: it matches the real diff. Load any target step 2 (Areas) missed before going on.
+
+1. Run the lint, tests and other checks `commands.md` lists for before the PR (all of them, if it doesn't say which). Everything must pass, without disabling rules or skipping tests. When filtering output, start the command with `set -o pipefail`. The full suite `commands.md` leaves to CI runs there; a red CI comes back to you in CI fix mode.
+2. Walk every acceptance criterion and record its evidence: the test, the command and its output.
+3. **Evidence:** if the ticket has UI or the risk is `risk:medium` or `risk:high`, use the `verify-app` skill. On `failed`, fix and verify again; a flow you can't get to pass goes into the PR as "not verified". With `risk:low` and no UI, skip it.
 
 Done when every criterion has evidence, or is listed as "not verifiable" with the reason.
 
@@ -71,11 +72,11 @@ Done when every criterion has evidence, or is listed as "not verifiable" with th
    - each acceptance criterion with its evidence;
    - what was read and what was left out;
    - with `docs/agents/areas.md`, an `Areas read:` line listing every target `areas.sh` printed, as printed (`Areas read: docs/migrations.md, skill:design-system`), only once you have loaded them;
+   With `docs/agents/areas.md`, write the body to a file and run `areas.sh --body-file <file>` before submitting the final PR body; on exit 1, load the missing targets, add them to the `Areas read:` line and run it again. The repo's CI may run the same check.
    - decisions made and docs changed (for a ticket without a spec, each rule created, changed or removed, or "no rule changed");
    - a "Changed tests" section: each existing test changed, with the spec line that changes its behaviour, or "none";
    - what couldn't be verified;
    - an "Out of scope" section with suggestions.
-   With `docs/agents/areas.md`, write the body to a file and run `areas.sh --body-file <file>` before opening the PR; on exit 1, load the missing targets, add them to the `Areas read:` line and run it again. The repo's CI may run the same check.
 3. If `verify-app` ran, publish the evidence to the PR through its phase 6.
 4. If `commands.md` has a "Manual testing" section and the ticket's risk is **not** in `auto-merge-risk` (`merge-gate.md`), leave the environment ready as it describes. When the merge depends on a human, they test; when it doesn't, skip this step.
 

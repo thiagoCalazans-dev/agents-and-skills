@@ -155,6 +155,10 @@ Place each visual next to the short text it supports. Keep only the calls, files
 
 You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
 
+### Areas read
+
+When the repo has `docs/agents/areas.md`, the body carries an `Areas read: <target>, ...` line naming each skill or doc you read for the areas the PR changes. The `implement` skill's `areas.sh --body-file <file>` checks it, and the repo's CI may too.
+
 ### Evidence
 
 Concrete evidence that the change works. Show a before and after.
@@ -162,10 +166,6 @@ Concrete evidence that the change works. Show a before and after.
 Screenshots are S-tier - when the environment is set up for it and the change is visual.
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
-
-### Areas read
-
-When the repo has `docs/agents/areas.md`, the body carries an `Areas read: <target>, ...` line naming each skill or doc you read for the areas the PR changes. The `implement` skill's `areas.sh --body-file <file>` checks it, and the repo's CI may too.
 
 ### Merge Danger
 
