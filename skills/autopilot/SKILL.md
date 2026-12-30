@@ -36,7 +36,7 @@ The human hands you the pipeline until an end time ("autopilot until 06:00"). Yo
 - **Pending reviewer findings** (override of `merge-gate` step 3: no question to the human):
   1. Send every pending finding back to the implementer who opened the PR.
   2. Their two reviewers (Standards and Spec) review again, both. If findings remain on either axis, try once more: at most **2 attempts**.
-  3. If any finding remains after 2 attempts, and both verdicts still approve the latest commit: merge, and open a ticket with every remaining finding verbatim, with its axis, linked to the PR and the verdicts (a new ticket starts in triage, per `docs/agents/issue-tracker.md` and `labels.md`). Mention it in the PR comment.
+  3. If any finding remains after 2 attempts, and every required verdict still approves the latest commit: merge, and open a ticket with every remaining finding verbatim, with its axis, linked to the PR and the verdicts (a new ticket starts in triage, per `docs/agents/issue-tracker.md` and `labels.md`). Mention it in the PR comment.
 - After every merge, check the main branch's CI on the merge commit, as `merge-gate` step 4 does.
 
 ## 4. Stop or skip

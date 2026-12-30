@@ -1,11 +1,11 @@
 ---
 name: merge-gate
-description: Decide whether a PR can land without a human and, if so, merge it through the gate. Use when a PR has approving verdicts on both review axes and the merge must be decided.
+description: Decide whether a PR can land without a human and, if so, merge it through the gate. Use when a PR has approving verdicts on every required marker and the merge must be decided.
 ---
 
 # Merge gate
 
-The gate is this skill's script, at `~/.claude/skills/merge-gate/scripts/merge-gate.sh` (or `~/.codex/skills/merge-gate/scripts/merge-gate.sh`, if only Codex has the skill). Below, `<gate>` means that full path. Always call it by the full path, from the repo root: `scripts/merge-gate.sh` alone points to the repo, not to this skill. The gate decides whether a merge may happen; it never merges. It reads the rules from `docs/agents/merge-gate.md`: required checks, sensitive paths, the risks that may land without a human, the command-mode blocks, the docs blocks, the findings policy, the verdict markers (one per review axis) and the merge method. The main branch comes from the `main-branch` block of `docs/agents/commands.md`. Without those files, tell the user to run `setup-skills` and stop.
+The gate is this skill's script, at `~/.claude/skills/merge-gate/scripts/merge-gate.sh` (or `~/.codex/skills/merge-gate/scripts/merge-gate.sh`, if only Codex has the skill). Below, `<gate>` means that full path. Always call it by the full path, from the repo root: `scripts/merge-gate.sh` alone points to the repo, not to this skill. The gate decides whether a merge may happen; it never merges. It reads the rules from `docs/agents/merge-gate.md`: required checks, sensitive paths, the risks that may land without a human, the command-mode blocks, the docs blocks, the findings policy, the verdict markers (one per review axis, plus any extra marker the project requires, like QA) and the merge method. The main branch comes from the `main-branch` block of `docs/agents/commands.md`. Without those files, tell the user to run `setup-skills` and stop.
 
 The script clears a PR only when all of this holds:
 
@@ -13,11 +13,11 @@ The script clears a PR only when all of this holds:
 - it closes exactly one ticket, open, with a risk listed in `auto-merge-risk` (or in `command-mode-risk` while the command-mode window is open), and the ticket wasn't edited after the PR was opened. **Docs PRs:** when `merge-gate.md` has the optional `docs-spec-labels` and `docs-paths` blocks, a PR that closes exactly one open issue carrying every label in `docs-spec-labels` (a spec waiting for docs) needs no risk label, but every file it touches must match `docs-paths`; the gate then prints `DOCS: closes spec #<n>…` before `CLEARED`. Merging it closes the spec;
 - the required checks are green on the latest commit;
 - no file in the diff matches a sensitive path (unless the command-mode window is open and the path is not locked), and no test was removed;
-- for **every** marker in the `marker` block (one per review axis: Standards and Spec), that marker's latest verdict is `approve` on the latest commit, or on an earlier commit the gate can carry, each axis on its own; a marker with no verdict refuses. The carry rule: every commit after it is a merge of exactly two parents whose second parent is the base branch, and the PR diff is the same in both, by patch-id (compared verbatim: a change in whitespace or indentation counts, so a reindent after the approve needs a new one). The gate then prints, before `CLEARED`, `APPROVE CARRIED: <sha7> → <sha7>, diff igual (<marker>)`, one line per carried axis. Any failure to compute it (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
+- for **every** marker in the `marker` block (the review axes Standards and Spec, and any extra marker the project configures, like QA), that marker's latest verdict is `approve` on the latest commit, or on an earlier commit the gate can carry, each marker on its own; a marker with no verdict refuses. The carry rule: every commit after it is a merge of exactly two parents whose second parent is the base branch, and the PR diff is the same in both, by patch-id (compared verbatim: a change in whitespace or indentation counts, so a reindent after the approve needs a new one). The gate then prints, before `CLEARED`, `APPROVE CARRIED: <sha7> → <sha7>, diff igual (<marker>)`, one line per carried marker. Any failure to compute it (fetch, unknown sha, empty diff or patch-id) refuses and calls the human.
 
 ## Command mode
 
-`command-mode-risk` (optional block in `merge-gate.md`) turns on command mode for the repo. **Only while the command-mode window is open**, the risks it lists land without a human and sensitive paths no longer block, for any risk, **except the locked paths**: always `^docs/agents/` and `^\.github/` (the gate's rules and the CI), plus the regexes in the optional `command-mode-locked-paths` block, which can only add to them. A PR touching a locked path always calls the human, with `gate rules path: <path>; never cleared by command mode`. Everything else above still applies: green checks, the approving verdict on the latest commit or carried from an earlier one, no removed test, exactly one ticket. The window is a file outside the repo with an absolute end time; it closes on its own when that time passes, the gate never trusts one ending more than 24h ahead, rejects a relative end time, and reads it again right before clearing, so a window that expires or is turned off while the checks run refuses (`command mode closed while the gate ran: <reason>`). Without the block, or with the window closed, nothing changes. Manage it from the repo root with `~/.claude/skills/merge-gate/scripts/command-mode.sh` (or the Codex path):
+`command-mode-risk` (optional block in `merge-gate.md`) turns on command mode for the repo. **Only while the command-mode window is open**, the risks it lists land without a human and sensitive paths no longer block, for any risk, **except the locked paths**: always `^docs/agents/` and `^\.github/` (the gate's rules and the CI), plus the regexes in the optional `command-mode-locked-paths` block, which can only add to them. A PR touching a locked path always calls the human, with `gate rules path: <path>; never cleared by command mode`. Everything else above still applies: green checks, the approving verdict on every required marker on the latest commit or carried from an earlier one, no removed test, exactly one ticket. The window is a file outside the repo with an absolute end time; it closes on its own when that time passes, the gate never trusts one ending more than 24h ahead, rejects a relative end time, and reads it again right before clearing, so a window that expires or is turned off while the checks run refuses (`command mode closed while the gate ran: <reason>`). Without the block, or with the window closed, nothing changes. Manage it from the repo root with `~/.claude/skills/merge-gate/scripts/command-mode.sh` (or the Codex path):
 
 ```bash
 <command-mode> on 06:00    # open until the next 06:00 (or an ISO date-time), at most 24h ahead
@@ -38,7 +38,7 @@ Run `<gate> <PR>` from the repo root.
 
 ## 2. Judge
 
-With the gate cleared, still judge. Read both verdicts, the ticket and the diff (`gh pr diff`). Your judgement can only **tighten** the decision: call the human with the gate cleared, never merge with it refusing.
+With the gate cleared, still judge. Read every verdict (the review axes and, when configured, the QA verdict or waiver), the ticket and the diff (`gh pr diff`). Your judgement can only **tighten** the decision: call the human with the gate cleared, never merge with it refusing.
 
 End in `call the human` when:
 
@@ -50,7 +50,7 @@ End in `call the human` when:
 
 ## 3. Pending reviewer findings
 
-Before any merge, read **both** reviewers' latest verdicts on the PR, Standards and Spec (one per marker), and their earlier comments, for findings still pending: suggestions, smells, judgement calls or any point not yet resolved. With none, skip this step. While the `autopilot` skill drives the pipeline with the window open, it handles pending findings instead (its step 3).
+Before any merge, read **both** reviewers' latest verdicts on the PR, under the Standards and Spec markers, and their earlier comments, for findings still pending: suggestions, smells, judgement calls or any point not yet resolved. With none, skip this step. While the `autopilot` skill drives the pipeline with the window open, it handles pending findings instead (its step 3).
 
 Silence, a green CI, an approval or a low risk never count as authorization. The cleared gate printed `FINDINGS POLICY: fix` or `FINDINGS POLICY: ask` (the optional `findings-policy` block of `merge-gate.md`; `ask` without it). Follow **fix** only when all of this holds; otherwise follow **ask**:
 
@@ -58,7 +58,7 @@ Silence, a green CI, an approval or a low risk never count as authorization. The
 - every pending finding is on the Standards axis. A Spec finding means the Reviewer reads the ticket or spec differently from the diff: that is the human's call;
 - the PR has no comment starting with `Findings sent back:` yet. One fix round per PR; findings still pending after it go to the human.
 
-**fix:** don't merge. Comment on the PR, starting with `Findings sent back:`, listing every pending finding with its file/hunk. End in `fix findings PR #<PR>`. The implementer fixes them on the PR, both reviewers review again, and the new approve comes back to this skill from step 1.
+**fix:** don't merge. Comment on the PR, starting with `Findings sent back:`, listing every pending finding with its file/hunk. End in `fix findings PR #<PR>`. The implementer fixes them on the PR, the reviewers (and QA, when configured) review the new commit, and the new approve comes back to this skill from step 1.
 
 **ask:** the merge waits for the human's answer, even when the gate is cleared, the verdict is `approve`, CI is green and the risk is `risk:low` or `risk:medium`.
 
