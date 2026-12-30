@@ -13,6 +13,7 @@
     "chief": ["sol", "sonnet", "pro"],
     "routine": ["luna", "haiku", "flash"],
     "implementer": ["flash", "pro", "sol"],
+    "qa": ["sol", "sonnet", "astra"],
     "reviewer": ["sol", "sonnet", "pro"],
     "designer": ["sonnet", "sol", "opus"],
     "teacher": ["sonnet", "sol", "pro"]

@@ -11,10 +11,19 @@ Leia o AGENTS.md e docs/agents/ do Xet, o [guia de operação](README.md) e os d
 ## Rodada
 
 1. Confirme controle exclusivo, repositório e base do perfil. Consulte tarefas abertas, CI da base, issues, bloqueios, PRs e pareceres no último commit. Reconcilie tarefas com tickets e PRs antes de repetir uma ação. Se houver trabalho sem dono conhecido, peça confirmação. Respeite o limite do projeto contando tarefas, tickets em andamento e PRs por ticket único.
-2. Aplique chief-of-staff. Só merge-gate pode autorizar merge dentro das regras do projeto. Se houver janela de comando ativa, suspenda merges automáticos deste fluxo. Não altere a janela. Respeite as decisões humanas, verificações de interface e checagens obrigatórias. Para aguardar CI, use o monitor de PR do T3 no coordenador.
+2. Antes de qualquer ação de merge de chief-of-staff, aplique a decisão de QA abaixo. Se faltar resultado, não execute a etapa de merge desse PR. Só merge-gate pode autorizar merge dentro das regras do projeto. Se houver janela de comando ativa, suspenda merges automáticos deste fluxo. Não altere a janela. Respeite as decisões humanas, verificações de interface e checagens obrigatórias. Para aguardar CI, use o monitor de PR do T3 no coordenador.
 3. Consulte o catálogo do T3 e os limites financeiros do guia. Para uma nova implementação, conte tickets únicos ativos, inclusive delegações recém-enviadas, e execute plan.py implementer --active N. Recalcule antes de cada envio. Para revisão, passe --author com o provedor que escreveu a mudança. Use o target e isolation do plano. Na revisão somente leitura use git show no SHA ou a API de PRs. Se precisar editar ou subir o app, use worktree exclusiva.
 4. Use delegate_task com o papel de [roles.md](roles.md), caminhos absolutos das skills e de prepare.py, número, base, SHA e escopo. Exija o procedimento de preparação abaixo. Proíba delegação pelo filho. Registre tarefa, pasta, modelo, ticket, PR e SHA. Siga next do T3. Cada instância atende uma tarefa. Com três implementadores, conceda uma vez por etapa pesada, inclusive para revisores. O filho deve pedir a vez e aguardar antes de iniciar.
 5. Encaminhe documentação de spec concluída ao Implementer com to-docs. Revisões de código e documentação usam instâncias novas do Reviewer. Aplique os resultados de roles.md e reconcilie o tracker antes de outra ação. Para dúvidas, consulte a pessoa e registre a decisão na spec. Não publique mensagens externas sem autorização.
+
+## Decisão de QA
+
+Ao abrir ou atualizar um PR, classifique o escopo pela seção QA de docs/agents/commands.md. Registre o motivo de qualquer dispensa. Consulte o SHA atual e os resultados registrados para ele. Ausência de registro não equivale a aprovação.
+
+- Dispare Reviewer e, se aplicável, QA em delegações assíncronas independentes, sem esperar o primeiro parecer. Use plan.py qa e role test. Entregue base, SHA completo, critérios e instruções de evidência. A instância de QA pode usar o mesmo modelo do Reviewer. Respeite a vez das etapas pesadas.
+- Na worktree exclusiva do QA, valide a preparação, obtenha o commit publicado e confirme HEAD igual ao SHA do PR antes dos testes. Se necessário, use checkout destacado desse commit na pasta limpa. Não crie branch de implementação. Siga verify-app para fluxos visíveis e os testes funcionais da área para os demais. Limpe apenas os serviços próprios e preserve evidências antes de liberar a pasta.
+- Registre no retorno do QA o SHA, cenários, resultado e evidências acessíveis. Aceite verified apenas com cobertura dos critérios ou testes funcionais pertinentes aprovados para regras sem tela. Falha volta ao implementador. Ambiente indisponível, bloqueio, ausência de evidência ou nothing to verify em escopo obrigatório interrompem o avanço e exigem explicação à pessoa.
+- Antes da trava, releia o SHA. Exija aprovação técnica e QA aplicável no mesmo commit. Descarte resultados antigos e redistribua após mudança. Esse controle é do coordenador e não substitui merge-gate nem CI.
 
 ## Ciclo da worktree
 

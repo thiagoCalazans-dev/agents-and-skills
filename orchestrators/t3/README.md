@@ -1,6 +1,6 @@
 # T3 Code no Xet
 
-O [perfil da equipe](team.json) define o principal e as reservas. O [perfil do Xet](xet.json) define o isolamento de cada papel. O Chief escreve os tickets com to-tickets. Implementer assume código ou documentação. Reviewer avalia ambos em instância independente. Designer só entra em tarefas de protótipo. Teacher fica fora do fluxo. As [cards do Tucano](../../agents/README.md) continuam usando pastas fixas.
+O [perfil da equipe](team.json) define o principal e as reservas. O [perfil do Xet](xet.json) define o isolamento de cada papel. O Chief escreve os tickets com to-tickets. Implementer assume código ou documentação. Reviewer avalia ambos em instância independente. QA verifica o comportamento em paralelo com o Reviewer no mesmo SHA, conforme o risco. Designer só entra em tarefas de protótipo. Teacher fica fora do fluxo. As [cards do Tucano](../../agents/README.md) continuam usando pastas fixas.
 
 ## Preparação automática
 
@@ -19,6 +19,7 @@ python3 "$T3/plan.py" implementer --active 1 --unavailable flash
 python3 "$T3/plan.py" implementer --active 2
 python3 "$T3/plan.py" implementer --active 0 --exhausted opencode
 python3 "$T3/plan.py" reviewer --author opencode
+python3 "$T3/plan.py" qa
 python3 -B -m unittest discover -s "$T3"
 ```
 

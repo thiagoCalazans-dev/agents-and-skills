@@ -44,6 +44,14 @@ class Routing(unittest.TestCase):
         ports = [port + n for n in [*range(0, 700, 100), *OFFSETS] for port in PORTS]
         self.assertEqual(len(ports), len(set(ports)))
 
+    def test_qa(self):
+        self.assertEqual(PROJECT["isolation"]["qa"], "worktree")
+        self.assertEqual(choose("qa")["model"], "gpt-6.2-sol")
+        self.assertEqual(choose("qa", unavailable=["sol"])["model"], "claude-sonnet-5-6")
+        self.assertEqual(choose("qa", unavailable=["sol", "sonnet"])["model"], "gpt-6.3-astra")
+        with self.assertRaises(ValueError):
+            choose("qa", exhausted=["codex", "claudeAgent"])
+
     def test_capacity(self):
         self.assertEqual(capacity(6144, 5, 10, 40, False), 3)
         self.assertEqual(capacity(6143, 5, 10, 40, False), 2)

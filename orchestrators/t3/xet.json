@@ -6,6 +6,7 @@
     "routine": "shared",
     "implementer": "worktree",
     "designer": "worktree",
+    "qa": "worktree",
     "reviewer": "shared",
     "teacher": "shared"
   }
