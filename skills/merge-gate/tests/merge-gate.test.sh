@@ -73,6 +73,24 @@ check_mode() { local name=$1 code=$2 text=$3; shift 3; check "$name" "$code" "$t
 set_window() { mkdir -p "$tmp/state" && printf '%s\n' "$1" >"$window"; }
 iso() { date -d "$1" -Iseconds; }
 
+# The findings policy: printed before clearing, default ask, never clears or refuses.
+write_config
+rm -f "$tmp/state/acme__app.command-mode"
+expect "without a findings-policy block the policy is ask" 0 "FINDINGS POLICY: ask" FAKE_LABELS=risk:low
+printf '```findings-policy\nfix\n```\n' >>"$tmp/repo/docs/agents/merge-gate.md"
+expect "findings-policy fix is printed before clearing" 0 "FINDINGS POLICY: fix
+CLEARED: PR 42" FAKE_LABELS=risk:low
+out=$(gate_out FAKE_LABELS=risk:high)
+if [[ "$out" == *"FINDINGS POLICY"* ]]; then
+  echo "FAIL a refused PR prints no findings policy"; failures=$((failures + 1))
+else
+  echo "ok   a refused PR prints no findings policy"
+fi
+expect "findings-policy fix never clears a refused PR" 10 "risk needs human approval" FAKE_LABELS=risk:high
+write_config
+printf '```findings-policy\nmerge\n```\n' >>"$tmp/repo/docs/agents/merge-gate.md"
+expect "an invalid findings-policy is a lookup error" 2 "invalid 'findings-policy' block" FAKE_LABELS=risk:low
+
 # The docs path: a spec waiting for docs, only docs paths, no risk label.
 write_config "" "" with-docs
 rm -f "$window"
