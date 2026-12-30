@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Implement an issue-tracker ticket through to an open PR, or fix a PR the review sent back. Use when asked to implement a ticket by number, or to address a PR whose verdict requests changes.
+description: Implement an issue-tracker ticket through to an open PR, or fix a PR the review sent back. Use when asked to implement a ticket by number, or to address a PR whose verdict requests changes or whose findings the merge gate sent back.
 ---
 
 # Implement
@@ -12,7 +12,7 @@ First, read the configuration in `docs/agents/`: `issue-tracker.md`, `labels.md`
 Two modes:
 
 - **New**: you got a ticket number. Follow steps 1 to 6.
-- **Fix**: you got the number of a PR whose verdict is `request-changes`, or whose preliminary review (on the draft) left blocking findings. Go to "Fix mode".
+- **Fix**: you got the number of a PR whose verdict is `request-changes`, whose preliminary draft review has blocking findings, or of an approved PR whose pending findings the merge gate sent back (a `Findings sent back:` comment). Go to "Fix mode".
 
 ## 1. Prepare
 
@@ -88,9 +88,12 @@ End in `PR opened #<PR>`.
 
 ## Fix mode
 
-1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`, or, before any verdict, its latest comment starting with `Preliminary review`. Check a verdict is `request-changes` and covers the latest commit; a preliminary review needs neither (the code may have moved on since), and only its blocking findings are fixed here; its suggestions wait for the final verdict. If it doesn't hold, end in `blocked`.
+1. Read the PR's latest verdict, the comment carrying the marker from `merge-gate.md`, and check one of these holds; otherwise, end in `blocked`:
+   - the verdict is `request-changes` and covers the latest commit;
+   - before any verdict, the latest `Preliminary review` on the draft lists blocking findings. Fix only those, even if the head has moved. Suggestions wait for the final verdict;
+   - the verdict is `approve` and a `Findings sent back:` comment is newer than the PR's latest commit. The approve may sit on an earlier commit the merge gate carried (only merges of the base branch after it). The findings to fix are the ones that comment lists.
 2. Check out the PR branch and update it. If the main branch has moved on, bring it in with `git merge origin/<main branch>`.
-3. Fix the verdict's (or the preliminary review's) findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
+3. Fix those findings, and only those. If you disagree with a finding, reply on the PR with the reason instead of changing the code. The rule on existing tests (step 3) still holds.
 4. Validate as in step 4 and push the commits. When step 5 applies, verify the app again and publish the evidence for the new head, as in step 6.
 5. Comment on the PR what changed, finding by finding.
 
@@ -105,7 +108,7 @@ When asked to fix the CI of a PR (a required check red on its latest commit):
 3. Decide where the failure comes from:
    - **this PR's change:** fix the code. The rule on existing tests (step 3) still holds: a test that broke is fixed in the code, never in the test, unless the spec changes that behaviour;
    - **not this PR** (the same job is red on the main branch, an external service, a flaky test that passes on a rerun): don't change code. End in `blocked` with the evidence (the job, the failing lines, the main branch run).
-4. Validate as in step 4, including the failed tests, and push the commits.
+4. Validate as in step 4, including the failed tests, and push the commits. When step 5 applies, repeat verification and publish evidence for the new head as in step 6. If the environment is blocked, report the blocker and withhold final review.
 5. Comment on the PR, starting with `CI fix:`, the failing job, the cause and what changed.
 
 End in `PR updated #<PR>`.
