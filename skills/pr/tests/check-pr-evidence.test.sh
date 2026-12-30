@@ -233,6 +233,12 @@ body <<<"## EVIDENCE
 * [X] done — \`make test\`"
 expect "headings, bullets and labels are case-insensitive" 0 "EVIDENCE OK"
 
+body <<<"$good_evidence
+
+## Acceptance criteria
+- [x] empty image — ![]()"
+expect "an empty image is not proof" 1 "ticked without proof"
+
 check "a bad argument is a usage error" 2 "usage" "$script" abc
 check "a missing body file is an error" 2 "no such file" "$script" --body-file "$tmp/none.md"
 

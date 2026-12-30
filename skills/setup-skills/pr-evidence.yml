@@ -18,12 +18,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Check the PR body
         env:
           BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           TITLE: ${{ github.event.pull_request.title }}
           DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           if [[ "$DRAFT" == true ]]; then echo "draft: checked when it is ready for review"; exit 0; fi
           if [[ "$TITLE" == "docs: rules from spec"* ]]; then echo "to-docs PR: its own template"; exit 0; fi
-          printf '%s\n' "$BODY" | bash .github/scripts/check-pr-evidence.sh --body-file -
+          git show "$BASE_SHA:.github/scripts/check-pr-evidence.sh" > "$RUNNER_TEMP/check-pr-evidence.sh"
+          printf '%s\n' "$BODY" | bash "$RUNNER_TEMP/check-pr-evidence.sh" --body-file -

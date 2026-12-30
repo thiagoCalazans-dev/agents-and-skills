@@ -92,7 +92,7 @@ has_proof() {
     if (n) print substr($0, n + 1)
   }' <<<"$1")
   is_blank "$proof" && return 1
-  grep -qE '`[^`]*[^`[:space:]][^`]*`|https?://[^[:space:]]|!\[|<img[[:space:]]' <<<"$proof"
+  grep -qE '`[^`]*[^`[:space:]][^`]*`|https?://[^[:space:]]|!\[[^]]*\]\([^[:space:])]+\)|<img[[:space:]][^>]*src="[^"[:space:]]+"' <<<"$proof"
 }
 
 problems=()
