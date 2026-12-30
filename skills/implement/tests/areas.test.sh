@@ -94,6 +94,8 @@ areas <<'RULES'
 RULES
 check "a target inside another word is not declared" 1 "NOT DECLARED (add to the body: \"Areas read: <target>, ...\"):
 - skill:api" "$script" --paths api/x.go --body-file <(printf 'Areas read: the rapid path.\n')
+check "a longer skill name fails" 1 "NOT DECLARED" "$script" --paths api/x.go --body-file <(printf 'Areas read: skill:api-v2\n')
+check "a fenced example fails" 1 "NOT DECLARED" "$script" --paths api/x.go --body-file <(printf '~~~\nAreas read: api\n~~~\n')
 check "a target as a whole word is declared" 0 "AREAS DECLARED" "$script" --paths api/x.go --body-file <(printf 'Areas read: api\n')
 check "no matched area passes without a declaration" 0 "no area matched" "$script" --paths src/x.go --body-file <(printf 'nothing\n')
 check "--paths without a path is a usage error" 2 "needs at least one path" "$script" --paths

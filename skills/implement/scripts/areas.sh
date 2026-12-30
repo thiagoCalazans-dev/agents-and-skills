@@ -118,11 +118,20 @@ else
   body=$(cat -- "$body_file")
 fi
 # The declaration: the text after each "Areas read:" label, bold or not.
-declared=$(sed -nE 's/^[[:space:]]*([-*][[:space:]]+)?(\*\*)?[Aa]reas [Rr]ead:(\*\*)?//p' <<<"$body")
+declared=$(awk '
+  /^[[:space:]]*(```|~~~)/ {
+    line=$0; sub(/^[[:space:]]*/, "", line)
+    token=substr(line,1,3)
+    if (!fence) fence=token
+    else if (token==fence) fence=""
+    next
+  }
+  !fence {print}
+' <<<"$body" | sed -nE 's/^[[:space:]]*([-*][[:space:]]+)?(\*\*)?[Aa]reas [Rr]ead:(\*\*)?//p' | tr ',' '\n' | sed -E 's/^[[:space:]`]+//;s/[[:space:]`]+$//')
 missing=()
 for t in "${order[@]}"; do
   name=${t#skill:}
-  grep -qwF -- "$name" <<<"$declared" || missing+=("$t")
+  grep -qxF -e "$t" -e "$name" <<<"$declared" || missing+=("$t")
 done
 if ((${#missing[@]} > 0)); then
   echo "NOT DECLARED (add to the body: \"Areas read: <target>, ...\"):"

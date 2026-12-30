@@ -15,7 +15,7 @@ Scaffold the configuration the workflow's other skills read from `docs/agents/`.
 | `domain.md` | glossary, ADRs, feature rules, data model | `grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `implement`, `code-review`, `to-docs` |
 | `design.md` | design system and prototypes | `prototype`, `to-tickets`, `code-review` |
 | `commands.md` | main branch, dev, tests, lint, evidence, ports | `implement`, `chief-of-staff`, `merge-gate`, `prototype`, `to-docs`, `verify-app` |
-| `merge-gate.md` | required checks, sensitive paths, risk rule | `to-tickets`, `code-review`, `merge-gate` |
+| `merge-gate.md` | required checks, sensitive paths, risk rule, findings policy | `to-tickets`, `code-review`, `merge-gate` |
 | `areas.md` | what to read before changing each area (path regex → skill or doc) | `implement` |
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
@@ -58,6 +58,8 @@ Summarise what's present and what's missing. Then take the sections in order: on
 - the sensitive paths, proposed from exploration as regular expressions;
 - the default risk rule in [merge-gate.md](merge-gate.md).
 
+Then offer the findings policy, `ask` first: the human answers every pending finding before a merge, or `fix` sends Standards findings back to the implementer without asking.
+
 **G. Evidence.** Ask the level, recommendation first:
 - **No UI:** `none`. Tests are enough.
 - **UI and flow scripts found:** `journeys`. Confirm the Start, Check, Run and Clean up commands, the evidence folder and the flow map. With no map, propose creating it later, in its own spec.
@@ -68,6 +70,7 @@ Always ask how to sign in and set up test data without real data. Tell the user 
 **H. Areas.** Propose one rule per area rule found in exploration: the path regex and the skill or doc to read first. Lead with the list; the user adds, drops or edits rules. With none found and none given, write the file with an empty `areas` block.
 
 With rules, on GitHub with CI, recommend the **Areas read** job; the user may decline it, so never install it unasked. It fails a PR that changes a path of an area when the body has no `Areas read:` line naming that area's skill or doc. On a no, install nothing: `implement` still loads the targets and runs `areas.sh --body-file` before opening the PR, so only the CI check is missing. On a yes, copy the `implement` skill's `scripts/areas.sh` to `.github/scripts/areas.sh`, write `.github/workflows/areas-read.yml` from [areas-read.yml](areas-read.yml), and add `Areas read` to the `checks` block. Re-running this skill refreshes the copy. A draft and a `to-docs` PR pass the job without the check, inside its step (the merge gate refuses a skipped job); it runs again when the PR leaves draft or its body is edited.
+For the first installation, land the validator and area rules on the base branch before enabling the workflow. The job reads both from the base SHA.
 
 ## 3. Confirm and edit
 

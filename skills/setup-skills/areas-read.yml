@@ -24,10 +24,12 @@ jobs:
       - name: Check the PR body
         env:
           BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           TITLE: ${{ github.event.pull_request.title }}
           DRAFT: ${{ github.event.pull_request.draft }}
-          BASE: ${{ github.event.pull_request.base.ref }}
         run: |
           if [[ "$DRAFT" == true ]]; then echo "draft: checked when it is ready for review"; exit 0; fi
           if [[ "$TITLE" == "docs: rules from spec"* ]]; then echo "to-docs PR: its own template"; exit 0; fi
-          printf '%s\n' "$BODY" | bash .github/scripts/areas.sh --base "origin/$BASE" --body-file -
+          git show "$BASE_SHA:.github/scripts/areas.sh" > "$RUNNER_TEMP/areas.sh"
+          git restore --source="$BASE_SHA" -- docs/agents/areas.md
+          printf '%s\n' "$BODY" | bash "$RUNNER_TEMP/areas.sh" --base "$BASE_SHA" --body-file -
