@@ -32,6 +32,7 @@ case "\$args" in
     case "\$args" in
       *"REVIEWER-VERDICT:standards"*) m='<!-- REVIEWER-VERDICT:standards -->' v=\${FAKE_STANDARDS_VERDICT:-} c=\${FAKE_STANDARDS_COMMIT:-} x=\${FAKE_STANDARDS_MISSING:-} ;;
       *"REVIEWER-VERDICT:spec"*) m='<!-- REVIEWER-VERDICT:spec -->' v=\${FAKE_SPEC_VERDICT:-} c=\${FAKE_SPEC_COMMIT:-} x=\${FAKE_SPEC_MISSING:-} ;;
+      *"QA-VERDICT"*) m='<!-- QA-VERDICT -->' v=\${FAKE_QA_VERDICT:-} c=\${FAKE_QA_COMMIT:-} x=\${FAKE_QA_MISSING:-} ;;
       *) m='<!-- REVIEWER-VERDICT -->' v='' c='' x='' ;;
     esac
     [[ -n "\$x" ]] && exit 0
@@ -56,6 +57,8 @@ write_config() {
     [[ "${3:-}" == with-docs ]] && printf '```docs-spec-labels\nspec\nto-docs\n```\n```docs-paths\n^docs/features/\n^GLOSSARY\\.md$\n```\n'
     if [[ "${4:-}" == one-marker ]]; then
       printf '```marker\n<!-- REVIEWER-VERDICT -->\n```\n'
+    elif [[ "${4:-}" == three-markers ]]; then
+      printf '```marker\n<!-- REVIEWER-VERDICT:standards -->\n<!-- REVIEWER-VERDICT:spec -->\n<!-- QA-VERDICT -->\n```\n'
     else
       printf '```marker\n<!-- REVIEWER-VERDICT:standards -->\n<!-- REVIEWER-VERDICT:spec -->\n```\n'
     fi
@@ -102,6 +105,16 @@ expect "a docs PR also needs both axes" 10 "no Reviewer verdict (<!-- REVIEWER-V
 write_config "" "" "" one-marker
 expect "a single marker (one reviewer) still clears" 0 "CLEARED: PR 42" FAKE_LABELS=risk:low
 expect "a single marker still refuses a request-changes" 10 "verdict: request-changes" FAKE_LABELS=risk:low FAKE_VERDICT=request-changes
+
+# A third marker (QA): every marker needs its own approve, and QA is enforced
+# like the two review axes.
+write_config "" "" "" three-markers
+expect "three markers approving the head clear" 0 "CLEARED: PR 42" FAKE_LABELS=risk:low
+expect "a missing QA verdict refuses even with both reviewers approving" 10 "no Reviewer verdict (<!-- QA-VERDICT -->)" FAKE_LABELS=risk:low FAKE_QA_MISSING=1
+expect "a QA request-changes refuses even with both reviewers approving" 10 "<!-- QA-VERDICT --> verdict: request-changes" FAKE_LABELS=risk:low FAKE_QA_VERDICT=request-changes
+expect "a QA approve on another commit for the QA marker refuses" 10 "<!-- QA-VERDICT --> verdict is for another commit: $other" FAKE_LABELS=risk:low FAKE_QA_COMMIT=$other
+write_config "" "" with-docs three-markers
+expect "a docs PR also needs a QA verdict" 10 "no Reviewer verdict (<!-- QA-VERDICT -->)" FAKE_LABELS=spec,to-docs FAKE_QA_MISSING=1 FAKE_FILES='modified\tdocs/features/auth.md\t'
 
 write_config
 sed -i 's/REVIEWER-VERDICT:spec/REVIEWER-VERDICT:standards/' "$tmp/repo/docs/agents/merge-gate.md"
@@ -317,6 +330,20 @@ if [[ "$out" == *"APPROVE CARRIED:"*"CLEARED:"* ]]; then
 else
   echo "FAIL the carried line comes before CLEARED"; failures=$((failures + 1))
 fi
+write_config "" "" "" three-markers
+expect "three markers carried print the QA line too" 0 \
+  "APPROVE CARRIED: ${a_carried:0:7} → ${head_carried:0:7}, diff igual (<!-- QA-VERDICT -->)" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried"
+expect "only the QA marker carried clears and names the QA marker" 0 \
+  "APPROVE CARRIED: ${a_carried:0:7} → ${head_carried:0:7}, diff igual (<!-- QA-VERDICT -->)" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_STANDARDS_COMMIT="$head_carried" FAKE_SPEC_COMMIT="$head_carried" FAKE_QA_COMMIT="$a_carried"
+out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried")
+if [[ $(grep -c "^APPROVE CARRIED:" <<<"$out") == 3 ]]; then
+  echo "ok   three markers carried print one line each"
+else
+  echo "FAIL three markers carried print one line each"; sed 's/^/     /' <<<"$out"; failures=$((failures + 1))
+fi
+write_config
 out=$(gate_out FAKE_LABELS=risk:medium FAKE_HEAD="$head_carried" FAKE_COMMIT="$a_carried" FAKE_CHECK=failure)
 if [[ "$out" == *"APPROVE CARRIED"* ]]; then
   echo "FAIL a red check does not carry the approve"; failures=$((failures + 1))
@@ -378,6 +405,11 @@ if [[ "$out" == *"CLEARED"* ]]; then
 else
   echo "ok   a changed patch-id never clears"
 fi
+write_config "" "" "" three-markers
+expect "a QA approve on an earlier commit with a changed diff refuses" 10 \
+  "<!-- QA-VERDICT --> verdict is for another commit: $a_conflict; the diff changed since the approve" \
+  FAKE_LABELS=risk:medium FAKE_HEAD="$head_conflict" FAKE_STANDARDS_COMMIT="$head_conflict" FAKE_SPEC_COMMIT="$head_conflict" FAKE_QA_COMMIT="$a_conflict"
+write_config
 
 # A hand-resolved conflict that only reindents the ticket's lines is a change:
 # the patch-id is compared verbatim, so an old approve is not carried (with

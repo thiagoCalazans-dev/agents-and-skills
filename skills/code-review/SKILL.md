@@ -12,13 +12,13 @@ The axes stay separate because one can pass while the other fails: spotless code
 
 **One axis per run.** Whoever invokes the skill names the axis: `standards`, `spec` or `both`. On a code PR, the two axes run in parallel, one run of this skill each, in separate contexts; both axes always run, at any risk, `risk:low` included. `both` runs the two axes one after the other, Spec first, each in a separate pass with its own brief: for a single reviewer covering both (a docs PR) and for the no-PR mode. If the axis isn't named, ask; without a PR, assume `both`. This skill dispatches no sub-agents.
 
-**Your marker.** The `marker` block of `merge-gate.md` holds one marker per line, one per axis: yours is the one ending in `:<axis> -->` (`<!-- REVIEWER-VERDICT:standards -->`, `<!-- REVIEWER-VERDICT:spec -->`). With `both`, you post one verdict per marker. A block with a single marker (an older setup, one reviewer): run `both` and post one verdict, with both reports, under that marker.
+**Your marker.** The `marker` block of `merge-gate.md` holds one marker per line. The review markers are the ones ending in `:<axis> -->` (`<!-- REVIEWER-VERDICT:standards -->`, `<!-- REVIEWER-VERDICT:spec -->`); yours is the one for your axis. The block may also hold markers that are not review axes, like QA's `<!-- QA-VERDICT -->`: `code-review` never posts on them, including with `both`, which posts one verdict per review marker (Standards and Spec). A block with a single marker (an older setup, one reviewer): run `both` and post one verdict, with both reports, under that marker.
 
 Read the configuration in `docs/agents/` if it exists: `issue-tracker.md`, `labels.md`, `domain.md` and `merge-gate.md`.
 
 ## 1. Pin the target
 
-- **PR:** the PR is the target. Note its head commit (`headRefOid`); the fixed point is the PR's base. Check whether a verdict of your axis is already there, the comment carrying your marker. The other axis's verdicts don't count here: each axis has its own history and rounds.
+- **PR:** the PR is the target. Note its head commit (`headRefOid`); the fixed point is the PR's base. Check whether a verdict of your axis is already there, the comment carrying your marker. The other axis's verdicts don't count here: each review axis has its own history and rounds.
   - **First review:** the diff is `git diff <base>...<head>`.
   - **Re-review:** the diff is only the new part, `git diff <commit of your axis's last verdict>..<head>`. The round is the number of earlier `request-changes` verdicts of your axis plus one. An axis that approved and is called again (the other axis sent the PR back) re-reviews only the new part.
 - **No PR:** the fixed point is whatever the user said (SHA, branch, tag, `main`, `HEAD~5`…). If they didn't say, ask. The diff is `git diff <fixed point>...HEAD`.
