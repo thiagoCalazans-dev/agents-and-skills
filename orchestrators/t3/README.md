@@ -6,7 +6,7 @@ O [perfil da equipe](team.json) define o principal e as reservas. O [perfil do X
 
 No projeto Xet do T3, configure um script síncrono na criação de worktrees com `python3 "$HOME/Work/agents-and-skills/orchestrators/t3/prepare.py"`. Ajuste o caminho se mover o repositório. Requer Linux, Python 3.9+, git e ss. O script fica fora da branch que será testada. A trava no diretório Git comum serializa reservas. A lista de worktrees e as portas TCP em escuta determinam o próximo offset. O nome aleatório separa contêineres e volumes mesmo se o offset for reutilizado.
 
-O script prepara somente portas. Instale dependências conforme docs/agents/commands.md quando necessárias. O Chief confere a base, acompanha a correção na mesma pasta e verifica a limpeza conforme [chief.md](chief.md). A remoção efetiva da worktree libera a reserva. Encerrar ou arquivar a conversa pode manter a pasta e seus dados.
+O script prepara somente portas. Instale dependências conforme docs/agents/commands.md quando necessárias. O Chief confere a base, acompanha a correção na mesma pasta e verifica a limpeza conforme [chief.md](chief.md). A remoção efetiva da worktree libera a reserva; após o merge, o `cleanup.py` a faz, como em [chief.md](chief.md). Encerrar ou arquivar a conversa pode manter a pasta e seus dados.
 
 ## Simular
 

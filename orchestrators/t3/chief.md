@@ -32,7 +32,13 @@ Ao abrir ou atualizar um PR, classifique o escopo pela seção QA de docs/agents
 - Para cada mudança ou protótipo peça isolation worktree ao T3. O filho confirma a raiz, branch, status e .env.ports. Execute prepare.py na raiz para validar ou completar a preparação. Se falhar, bloqueie antes de usar Make, Docker ou Playwright.
 - A delegação pode partir do commit local do pai. Para trabalho novo, confira git fetch origin e crie a branch da skill a partir de origin/develop na pasta fornecida. Confira o SHA antes de editar. Preserve trabalho local e pare em caso de conflito. Nunca altere a branch da pessoa.
 - Correções voltam à conversa da implementação original com a mesma branch e pasta. Se a pasta sumiu, recupere a branch publicada em nova delegação isolada após conferir o SHA e a ausência de alterações pendentes. Não faça reset nem force push.
-- Mantenha a conversa ativa até terminar correções e merge. Antes de encerrar, pare só os serviços dessa tarefa, preserve evidências e dados, confira git status e sincronização remota. Deixe a remoção para o T3 e confirme com git worktree list. Se a pasta persistir, reporte. Não remova pastas com trabalho pendente.
+- Mantenha a conversa ativa até terminar correções e merge. Antes de encerrar, pare só os serviços dessa tarefa, preserve evidências e dados, confira git status e sincronização remota. Crie worktrees manuais, fora do T3, como pasta irmã `<repositório>-<issue>-<uso>`, para a limpeza após o merge as encontrar.
+
+## Limpeza após o merge
+
+- Ao entregar um PR para o merge da pessoa, chame watch_pull_request com until "merged" e encerre o turno. Faça isso para cada PR da rodada.
+- Quando o T3 avisar o merge, confirme que as tarefas delegadas para o PR terminaram e, na pasta principal do repositório dele, execute `python3 <agents-and-skills>/orchestrators/t3/cleanup.py <PR>`. Depois de um merge feito pelo próprio fluxo, execute logo em seguida. A execução após o merge está autorizada, sem nova confirmação.
+- O script remove worktrees limpas do PR, seus contêineres e volumes, as branches local e remota e o rótulo in-progress. Não remova à força o que ele mantiver: relate à pessoa cada aviso ou recusa.
 
 ## Reservas
 
