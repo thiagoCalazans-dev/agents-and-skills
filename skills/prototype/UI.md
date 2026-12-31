@@ -62,18 +62,21 @@ Avoid:
 
 1. Run the prototype and take a screenshot of each version, at the sizes in `docs/agents/design.md`. Use the available browser or the evidence command in `commands.md`.
 2. Save the screenshots on the branch itself, in a `prototype-captures/` folder next to the prototype. Commit and push the branch, so they're versioned and linkable.
-3. **Live link, when the project gives one.** If the "UI prototype" entry in `commands.md` gives an address the human can open from another device, leave the prototype running and build one link per version (the route with `?variant=<X>`). Open each link once yourself to check it answers. Don't stop the prototype at the end of the run: the human uses it while deciding.
+3. **Show it live.** Leave the prototype running; the human uses it while deciding.
+   - **Inside T3 Code** (the T3 preview tools `preview_open` / `preview_navigate` are available): open the prototype in T3's own browser panel instead of handing out a network address. Start the dev server, then `preview_open` with `target: { kind: "environment-port", port: <dev port>, path: "/?variant=<X>" }`; the tab is shown to the human in the app and stays open. No tailnet or LAN link is needed. Give the path of each version in the comment; the floating bar switches versions in the same tab.
+   - **Any other harness:** if the "UI prototype" entry in `commands.md` gives an address the human can open from another device, build one link per version (the route with `?variant=<X>`).
+   - In both cases, open each version once yourself to check that it answers before commenting.
 4. Comment on the ticket with:
    - the branch;
    - how to run the prototype;
-   - one line per version, with its idea, the screenshot link and, when there is one, the live link;
+   - one line per version, with its idea, the screenshot link and the live link (inside T3 Code, say the version is open in the preview tab and give its path);
    - the question: which version, or what to change.
 
 End in `waiting for approval #<ticket>`. The wait belongs to the human, not to this run.
 
 ## Answer the human
 
-Read the human's latest reply on the ticket. If the prototype has a live link and is no longer running, start it again before changing anything.
+Read the human's latest reply on the ticket (in T3 Code it may arrive in the conversation instead). If the prototype has a live link and is no longer running, start it again before changing anything. Inside T3 Code, keep the preview tab on the version being discussed.
 
 - **Picked a version, no changes:** keep only that version in the prototype, retake the screenshots, and comment the approved version, its screenshots and the branch link on the ticket. End in `prototype approved #<ticket>`.
 - **Asked for changes** (including "B's header with C's sidebar", which is often the real design): apply them, retake the screenshots, comment, and end in `waiting for approval #<ticket>` again.
